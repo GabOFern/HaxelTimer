@@ -34,6 +34,9 @@ public static class ServiceCollectionExtensions
     }
 
     [SupportedOSPlatform("windows")]
-    private static void AddWindowsFocusMonitor(IServiceCollection services) =>
+    private static void AddWindowsFocusMonitor(IServiceCollection services)
+    {
         services.AddSingleton<IFocusMonitor, Win32FocusMonitor>();
+        services.AddSingleton<IOpenWindowEnumerator, Win32OpenWindowEnumerator>();
+    }
 }

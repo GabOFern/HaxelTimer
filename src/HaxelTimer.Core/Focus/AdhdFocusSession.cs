@@ -70,7 +70,7 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
             return;
 
         var focusedId = _focusMonitor.GetFocusedWindowId();
-        var onFocusWindow = string.Equals(focusedId, FocusWindowId, StringComparison.Ordinal);
+        var onFocusWindow = FocusWindowMatching.IsOnFocusTarget(focusedId, FocusWindowId);
 
         if (onFocusWindow)
         {

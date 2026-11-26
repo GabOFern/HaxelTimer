@@ -6,6 +6,9 @@
         Width="880"
         MinHeight="480"
         MinWidth="720"
+        Focusable="True"
+        PreviewKeyDown="MainWindow_PreviewKeyDown"
+        Closed="MainWindow_Closed"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
     <DockPanel Margin="24">
@@ -223,6 +226,11 @@
                                     Visibility="Collapsed"
                                     Click="RoutineAdvance_Click" />
                         </StackPanel>
+                        <TextBlock Text="Atalho: F8 = Prosseguir"
+                                   Margin="0,12,0,0"
+                                   Opacity="0.7"
+                                   FontSize="12"
+                                   HorizontalAlignment="Center" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -237,18 +245,32 @@
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="Janela de foco" Opacity="0.7" FontSize="12" HorizontalAlignment="Center" />
+                            <TextBlock Text="Aplicação / janela de foco" Opacity="0.7" FontSize="12" HorizontalAlignment="Center" />
+                            <ComboBox x:Name="AdhdWindowList"
+                                      Width="400"
+                                      DisplayMemberPath="Display"
+                                      SelectionChanged="AdhdWindowList_SelectionChanged" />
                             <TextBox x:Name="AdhdFocusWindowId"
                                      Width="400"
+                                     Margin="0,6,0,0"
                                      IsReadOnly="True"
                                      TextAlignment="Center"
-                                     TextWrapping="Wrap" />
+                                     TextWrapping="Wrap"
+                                     Opacity="0.7" />
                         </StackPanel>
-                        <Button Content="Usar janela em foco agora"
-                                Width="220"
-                                Margin="0,0,0,16"
-                                HorizontalAlignment="Center"
-                                Click="AdhdCaptureFocus_Click" />
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,0,0,16">
+                            <Button Content="Atualizar lista"
+                                    Width="140"
+                                    Margin="4,0"
+                                    Click="AdhdRefreshWindows_Click" />
+                            <Button Content="Capturar FG"
+                                    Width="120"
+                                    Margin="4,0"
+                                    Click="AdhdCaptureFocus_Click"
+                                    ToolTip="Opcional: usa a janela em primeiro plano agora" />
+                        </StackPanel>
                         <TextBlock x:Name="AdhdActiveDisplay"
                                    Text="Ativo: não"
                                    FontSize="18"

@@ -9,8 +9,8 @@ namespace HaxelTimer.Infrastructure.Focus;
 /// <summary>
 /// Windows foreground-window monitor via user32.
 /// <para>
-/// Window id format: <c>{processName}:{title}</c> when title is non-empty; otherwise <c>{processName}</c>.
-/// Chosen so ADHD Start can capture the current FG id and compare with ordinal equality on each Tick.
+/// Window id via <see cref="WindowIdFormatter"/>: <c>{processName}:{title}</c> ou <c>{processName}</c>.
+/// Matching ADHD usa <see cref="FocusWindowMatching"/> (processo).
 /// </para>
 /// <para>
 /// <see cref="GetFocusedWindowId"/> queries the live foreground window each call (no internal timer);
@@ -52,9 +52,7 @@ public sealed class Win32FocusMonitor : IFocusMonitor
             return null;
 
         var title = GetWindowTitle(hwnd);
-        return string.IsNullOrEmpty(title)
-            ? processName
-            : $"{processName}:{title}";
+        return WindowIdFormatter.Format(processName, title);
     }
 
     private static string GetWindowTitle(IntPtr hwnd)

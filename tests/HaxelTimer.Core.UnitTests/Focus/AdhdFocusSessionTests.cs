@@ -190,6 +190,39 @@ public sealed class AdhdFocusSessionTests
         clock.UtcNow.Should().Be(Start);
     }
 
+    [Fact]
+    public void Same_process_different_title_counts_as_on_focus()
+    {
+        var clock = new FakeClock(Start);
+        var monitor = new FakeFocusMonitor("notepad:Other");
+        var player = new RecordingSoundPlayer();
+        var notifier = new RecordingUserNotifier();
+        var session = new AdhdFocusSession(monitor, clock, player, notifier);
+
+        session.Start("notepad:Doc", TimeSpan.FromSeconds(5));
+        clock.Advance(TimeSpan.FromSeconds(30));
+        session.Tick();
+
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+        player.PlayCalls.Should().BeEmpty();
+        notifier.Notifications.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Different_process_starts_away()
+    {
+        var clock = new FakeClock(Start);
+        var monitor = new FakeFocusMonitor("chrome:x");
+        var session = CreateSession(monitor, clock);
+
+        session.Start("notepad:Doc", TimeSpan.FromSeconds(10));
+        session.Tick();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        session.Tick();
+
+        session.CurrentAwayDuration.Should().Be(TimeSpan.FromSeconds(3));
+    }
+
     private static AdhdFocusSession CreateSession(IFocusMonitor monitor, FakeClock clock) =>
         new(monitor, clock);
 }

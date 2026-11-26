@@ -94,4 +94,44 @@ public sealed class AdhdFocusRegressionTests
         player.Played.Should().BeEmpty();
         notifier.Notifications.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Adhd_ProcessMatch_SameProcessDifferentTitle_NoAlert()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var monitor = new FakeFocusMonitor("notepad:Other");
+        var player = new RecordingSoundPlayer();
+        var notifier = new RecordingUserNotifier();
+        var session = new AdhdFocusSession(monitor, clock, player, notifier);
+
+        session.Start("notepad:Doc", TimeSpan.FromSeconds(5));
+        clock.Advance(TimeSpan.FromSeconds(30));
+        session.Tick();
+
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+        player.Played.Should().BeEmpty();
+        notifier.Notifications.Should().BeEmpty();
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Win32OpenWindowEnumerator_ListOpenWindows_DoesNotThrow()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var enumerator = new Win32OpenWindowEnumerator();
+        IReadOnlyList<OpenWindowInfo>? windows = null;
+        var act = () => windows = enumerator.ListOpenWindows();
+        act.Should().NotThrow();
+        windows.Should().NotBeNull();
+        windows!.Should().BeInAscendingOrder(w => w.ProcessName, StringComparer.OrdinalIgnoreCase);
+        foreach (var window in windows)
+        {
+            window.WindowId.Should().NotBeNullOrWhiteSpace();
+            window.ProcessName.Should().NotBeNullOrWhiteSpace();
+            window.Title.Should().NotBeNullOrWhiteSpace();
+            window.Display.Should().Contain(window.ProcessName);
+        }
+    }
 }

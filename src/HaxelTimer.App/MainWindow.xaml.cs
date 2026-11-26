@@ -1,8 +1,11 @@
 ﻿using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using HaxelTimer.Core.Audio;
 using HaxelTimer.Core.Common;
@@ -19,6 +22,11 @@ namespace HaxelTimer.App;
 
 public partial class MainWindow : Window
 {
+    private const int RoutineAdvanceHotkeyId = 0x4838; // 'H8'
+    private const int VkF8 = 0x77;
+    private const int ModNoRepeat = 0x4000;
+    private const int WmHotkey = 0x0312;
+
     private static readonly JsonSerializerOptions PresetJsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -33,13 +41,17 @@ public partial class MainWindow : Window
     private readonly StopwatchSession _stopwatch;
     private readonly RoutineRunner _routineRunner;
     private readonly Win32FocusMonitor _focusMonitor = new();
+    private readonly IOpenWindowEnumerator _openWindowEnumerator = new Win32OpenWindowEnumerator();
     private readonly AdhdFocusSession _adhdSession;
     private readonly ObservableCollection<RoutineStepItem> _routineSteps = new();
+    private readonly ObservableCollection<OpenWindowInfo> _adhdWindows = new();
     private CountdownSession? _countdown;
     private PomodoroSession? _pomodoro;
     private AlarmSession? _alarm;
     private readonly DispatcherTimer _uiTimer;
     private string _adhdLastNotification = "—";
+    private HwndSource? _hwndSource;
+    private bool _routineAdvanceHotkeyRegistered;
 
     private static readonly SoundCue CompletionCue =
         new(SoundCueKind.Completion, DurationMilliseconds: 350);
@@ -50,6 +62,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SourceInitialized += MainWindow_SourceInitialized;
         _stopwatch = new StopwatchSession(_clock);
         _routineRunner = new RoutineRunner(_clock, _soundPlayer);
         _adhdSession = new AdhdFocusSession(
@@ -59,10 +72,12 @@ public partial class MainWindow : Window
             new ActionUserNotifier(OnAdhdNotify));
 
         RoutineStepsList.ItemsSource = _routineSteps;
+        AdhdWindowList.ItemsSource = _adhdWindows;
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => OnUiTick();
         _uiTimer.Start();
         RefreshAllDisplays();
+        RefreshAdhdWindowList();
         _ = RefreshPresetListAsync();
     }
 
@@ -348,16 +363,64 @@ public partial class MainWindow : Window
         RefreshRoutineDisplay();
     }
 
-    private void RoutineAdvance_Click(object sender, RoutedEventArgs e)
+    private void RoutineAdvance_Click(object sender, RoutedEventArgs e) => TryRoutineAdvance();
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key != Key.F8)
+            return;
+
+        if (TryRoutineAdvance())
+            e.Handled = true;
+    }
+
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        var helper = new WindowInteropHelper(this);
+        _hwndSource = HwndSource.FromHwnd(helper.Handle);
+        _hwndSource?.AddHook(WndProc);
+        SyncRoutineAdvanceHotkeyRegistration();
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        UnregisterRoutineAdvanceHotkey();
+        if (_hwndSource is not null)
+        {
+            _hwndSource.RemoveHook(WndProc);
+            _hwndSource = null;
+        }
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmHotkey && wParam.ToInt32() == RoutineAdvanceHotkeyId)
+        {
+            TryRoutineAdvance();
+            handled = true;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Same path as Prosseguir: only advances when <see cref="RoutineRunState.AwaitingAdvance"/>.
+    /// </summary>
+    private bool TryRoutineAdvance()
+    {
+        if (_routineRunner.State != RoutineRunState.AwaitingAdvance)
+            return false;
+
         try
         {
             _routineRunner.Advance();
             RefreshRoutineDisplay();
+            return true;
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
     }
 
@@ -440,9 +503,87 @@ public partial class MainWindow : Window
 
         RoutineRemainingDisplay.Text = ElapsedTime.ToDisplayString(_routineRunner.RemainingInCurrentStep);
         RoutineStateDisplay.Text = $"Estado: {_routineRunner.State}";
+        SyncRoutineAdvanceHotkeyRegistration();
     }
 
+    private void SyncRoutineAdvanceHotkeyRegistration()
+    {
+        var shouldRegister = _routineRunner.State is RoutineRunState.RunningStep or RoutineRunState.AwaitingAdvance;
+        if (shouldRegister)
+            RegisterRoutineAdvanceHotkey();
+        else
+            UnregisterRoutineAdvanceHotkey();
+    }
+
+    private void RegisterRoutineAdvanceHotkey()
+    {
+        if (_routineAdvanceHotkeyRegistered)
+            return;
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+            return;
+
+        if (RegisterHotKey(hwnd, RoutineAdvanceHotkeyId, ModNoRepeat, VkF8))
+            _routineAdvanceHotkeyRegistered = true;
+    }
+
+    private void UnregisterRoutineAdvanceHotkey()
+    {
+        if (!_routineAdvanceHotkeyRegistered)
+            return;
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+            _ = UnregisterHotKey(hwnd, RoutineAdvanceHotkeyId);
+
+        _routineAdvanceHotkeyRegistered = false;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
     // --- ADHD ---
+
+    private void AdhdRefreshWindows_Click(object sender, RoutedEventArgs e) => RefreshAdhdWindowList();
+
+    private void AdhdWindowList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AdhdWindowList.SelectedItem is OpenWindowInfo info)
+            AdhdFocusWindowId.Text = info.WindowId;
+    }
+
+    private void RefreshAdhdWindowList()
+    {
+        try
+        {
+            var selectedId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
+                             ?? AdhdFocusWindowId.Text?.Trim();
+
+            var windows = _openWindowEnumerator.ListOpenWindows();
+            _adhdWindows.Clear();
+            foreach (var window in windows)
+                _adhdWindows.Add(window);
+
+            if (!string.IsNullOrWhiteSpace(selectedId))
+            {
+                var match = _adhdWindows.FirstOrDefault(w =>
+                    string.Equals(w.WindowId, selectedId, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                {
+                    AdhdWindowList.SelectedItem = match;
+                    AdhdFocusWindowId.Text = match.WindowId;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     private void AdhdCaptureFocus_Click(object sender, RoutedEventArgs e)
     {
@@ -456,6 +597,11 @@ public partial class MainWindow : Window
             }
 
             AdhdFocusWindowId.Text = id;
+            var match = _adhdWindows.FirstOrDefault(w =>
+                string.Equals(w.WindowId, id, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(w.ProcessName, WindowIdFormatter.GetProcessName(id), StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+                AdhdWindowList.SelectedItem = match;
         }
         catch (Exception ex)
         {
@@ -468,16 +614,19 @@ public partial class MainWindow : Window
         if (!TryParsePositiveInt(AdhdAwaySeconds.Text, "Limite de ausência (s)", out var seconds))
             return;
 
-        var windowId = AdhdFocusWindowId.Text?.Trim() ?? string.Empty;
+        var windowId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
+                       ?? AdhdFocusWindowId.Text?.Trim()
+                       ?? string.Empty;
         if (string.IsNullOrWhiteSpace(windowId))
         {
-            MessageBox.Show("Capture a janela de foco antes de iniciar.", "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Selecione uma aplicação/janela na lista (ou atualize e escolha) antes de iniciar.", "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             _adhdSession.Start(windowId, TimeSpan.FromSeconds(seconds));
+            AdhdFocusWindowId.Text = windowId;
             RefreshAdhdDisplay();
         }
         catch (Exception ex)

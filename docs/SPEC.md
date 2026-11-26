@@ -123,39 +123,44 @@ Repositório tipado: `Id`, `Name`, `FeatureType`, payload. Run instancia sessão
 Sair da janela principal sem perceber e perder foco.
 
 **Solução**  
-Define janela de foco. Enquanto ativo e fora dela, conta ausência. Se passar do limite: som + notificação para voltar. Ao recuperar foco, **reinicia** contagem de ausência. `IFocusMonitor` injetável.
+Define **aplicação (processo)** de foco a partir de uma janela escolhida. Enquanto ativo e fora de qualquer janela desse processo, conta ausência. Se passar do limite: som + notificação para voltar. Ao recuperar foco (qualquer janela do mesmo processo), **reinicia** contagem de ausência. `IFocusMonitor` injetável. Matching via `FocusWindowMatching.IsOnFocusTarget` (igualdade exata **ou** mesmo nome de processo, `OrdinalIgnoreCase`).
 
 **Critérios de aceite**
 
 - [x] Desativado: sem contagem/alerta.
-- [x] Ativo + foco na janela: ausência = 0.
-- [x] Perde foco: contagem inicia e avança com tempo injetado.
+- [x] Ativo + FG no processo alvo: ausência = 0 (mesmo com título diferente).
+- [x] Perde foco (outro processo): contagem inicia e avança com tempo injetado.
 - [x] Recupera foco antes do limite: reinicia; sem som/notificação.
 - [x] Ultrapassa limite: um ciclo de alerta (sem spam por tick); rearme após novo ciclo de ausência.
 - [x] Testável com `IFocusMonitor` fake.
 - [x] Limite ≤ 0 rejeitado; janela inválida impede Start.
+- [x] `FocusWindowMatching`: target `process` ou `process:title` casa com FG do mesmo processo; processo diferente → false; null → false.
 
-**Contratos:** `IFocusMonitor`, `IAdhdFocusSession`, `IUserNotifier`, `ISoundPlayer`, `IClock`.
+**Contratos:** `IFocusMonitor`, `IAdhdFocusSession`, `IUserNotifier`, `ISoundPlayer`, `IClock`, `FocusWindowMatching`, `WindowIdFormatter`, `OpenWindowInfo`, `IOpenWindowEnumerator`.
 
-#### 2.1.1 Monitor Win32 + notificador sem UI
+#### 2.1.1 Monitor Win32 + enumerador + notificador sem UI
 
 **Problema**  
-No Windows real, `AdhdFocusSession` precisa ler a janela em foreground; a App precisa notificar o usuário sem acoplar Core a WPF/`MessageBox`.
+No Windows real, `AdhdFocusSession` precisa ler a janela em foreground; a App precisa listar janelas abertas para o usuário escolher (sem capturar o próprio HaxelTimer ao clicar); notificar sem acoplar Core a WPF/`MessageBox`.
 
 **Solução**
 
-- `Win32FocusMonitor` (Infrastructure): P/Invoke `GetForegroundWindow` + `GetWindowThreadProcessId` + `Process.GetProcessById` (nome) e `GetWindowText` (título). `GetFocusedWindowId()` consulta a FG ao vivo a cada chamada (compatível com `AdhdFocusSession.Tick` que já faz poll). Evento `FocusChanged` opcional/no-op. `[SupportedOSPlatform("windows")]`.
-- **Formato do window id:** `{processName}:{title}` quando o título não é vazio; senão só `{processName}`. Escolha: id estável o bastante para o Start do ADHD capturar a FG atual e comparar com igualdade ordinal nos ticks seguintes; título vazio evita sufixo `:` órfão. Se não houver FG/processo → `null`.
-- `ActionUserNotifier` (Core/Focus): `IUserNotifier` que encaminha para `Action<string, TimeSpan>` — a App passa lambda/UI sem dependência de WPF no Core.
+- `WindowIdFormatter.Format(processName, title)` (Core): `{processName}:{title}` quando título não vazio; senão `{processName}`.
+- `Win32FocusMonitor` (Infrastructure): P/Invoke `GetForegroundWindow` + processo/título; id via `WindowIdFormatter`. Poll ao vivo. `[SupportedOSPlatform("windows")]`.
+- `IOpenWindowEnumerator` / `Win32OpenWindowEnumerator`: `EnumWindows`; inclui top-level visíveis com título não vazio, sem owner (`GW_OWNER==0`), sem `WS_EX_TOOLWINDOW`; ordena por `ProcessName` então `Title`; `OpenWindowInfo` com `WindowId`, `ProcessName`, `Title`, `Display` (ex. `"chrome — YouTube"`).
+- Matching de foco: por **nome de processo** (não título exato). Ver §9.2.
+- `ActionUserNotifier` (Core/Focus): encaminha para `Action<string, TimeSpan>`.
 
 **Critérios de aceite**
 
 - **Given** `ActionUserNotifier` com callback **When** `NotifyReturnToFocus("x", 5s)` **Then** callback recebe `("x", 5s)` uma vez.
 - **Given** Windows **When** `Win32FocusMonitor.GetFocusedWindowId()` **Then** não lança (retorno `string?`; pode ser null se sem FG).
+- **Given** Windows **When** `IOpenWindowEnumerator.ListOpenWindows()` **Then** não lança; cada item tem `WindowId` no formato documentado, título não vazio, e lista ordenada por processo/título.
+- **Given** target `"notepad:Doc"` e FG `"notepad:Other"` **When** `AdhdFocusSession.Tick` **Then** ausência permanece 0 (regressão `Adhd_ProcessMatch_SameProcessDifferentTitle_NoAlert`).
 - **Given** ADHD com `FakeFocusMonitor` **When** ausência > limite **Then** alerta (regressão `Adhd_WithFakeMonitor_StillAlerts`).
-- **Assert** id documentado: `{processName}` ou `{processName}:{title}`.
+- **Assert** id documentado: `{processName}` ou `{processName}:{title}` via `WindowIdFormatter`.
 
-**Contratos:** `Win32FocusMonitor`, `ActionUserNotifier`; registro opcional de `IFocusMonitor` em `AddHaxelTimerInfrastructure`.
+**Contratos:** `Win32FocusMonitor`, `Win32OpenWindowEnumerator`, `IOpenWindowEnumerator`, `ActionUserNotifier`; registro de `IFocusMonitor` + `IOpenWindowEnumerator` em `AddHaxelTimerInfrastructure` (Windows).
 
 ### 2.2 Rotina (sequência)
 
@@ -321,7 +326,7 @@ Mantém comportamento existente (Iniciar/Pausar/Retomar/Zerar + display).
 | M5 Rotina + cues | **Feito** (domínio + testes + UI aba Rotina §9.1) |
 | M6 ADHD | **Feito** (domínio + Win32FocusMonitor + ActionUserNotifier + UI aba ADHD §9.2) |
 | M5/M6 Presets UI | **Feito mínimo** (aba Presets §9.3 — Countdown/Pomodoro/Alarm/Routine via OptionsJson) |
-| M7 Hotkeys / polimento | Pendente |
+| M7 Hotkeys / polimento | **Parcial** (F8 = Prosseguir / Routine Advance §9.1; resto pendente) |
 
 **Política Rotina (último passo):** ao zerar o último passo, estado = `AwaitingAdvance`; `Advance()` confirma e vai para `Completed` (mesmo fluxo de “Prosseguir”).
 
@@ -344,6 +349,10 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 - **Prosseguir** habilitado **somente** quando o estado for `AwaitingAdvance`.
 - Display: nome/índice do passo atual, tempo restante, estado da sessão.
 - Orquestra `RoutineRunner` + `BeepSoundPlayer` (cues NearEnd / início de passo conforme §2.2–2.3).
+- **Hotkey M7 (F8 = Prosseguir):** default fixo `F8` (configurável depois = KISS). Mesmo `Advance()` do botão Prosseguir; só age quando `RoutineRunner.State == AwaitingAdvance`.
+  - **Janela:** `PreviewKeyDown` / `KeyDown` com app em foco.
+  - **Global (opcional M7):** `RegisterHotKey` F8 enquanto rotina está `RunningStep` ou `AwaitingAdvance`; `UnregisterHotKey` em Stop / `Completed` / fechar janela — permite Prosseguir sem foco no HaxelTimer. Só dispara `Advance()` se `AwaitingAdvance`.
+  - Hint na aba Rotina: "Atalho: F8 = Prosseguir".
 
 **Critérios de aceite**
 
@@ -354,26 +363,39 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 - **Given** fim de um passo (`AwaitingAdvance`) **When** observa UI **Then** Prosseguir está habilitado; Start/Stop conforme política da sessão.
 - **Given** `AwaitingAdvance` **When** clique em Prosseguir **Then** chama `Advance()`; próximo passo inicia (ou `Completed` se for o último, conforme política §8).
 - **Given** estado ≠ `AwaitingAdvance` **When** observa UI **Then** Prosseguir está desabilitado.
+- **Given** `AwaitingAdvance` **When** F8 (janela focada ou hotkey global registrada) **Then** mesmo efeito que Prosseguir (`Advance()`).
+- **Given** estado ≠ `AwaitingAdvance` **When** F8 **Then** nenhum `Advance()` (no-op; não lança erro na UI).
+- **Given** rotina `RunningStep`/`AwaitingAdvance` **When** hotkey global ativa **Then** F8 pode Prosseguir sem foco no app; **When** Stop/`Completed`/fechar **Then** hotkey desregistrada.
 - **Assert** ticks/cues usam `RoutineRunner` + `BeepSoundPlayer` (sem lógica de tempo na UI).
+- **Assert** contrato domínio: `Advance()` só válido em `AwaitingAdvance` (unit/regressão existentes; Win32 não unitado).
 
 ### 9.2 ADHD UI
+
+**Problema**  
+"Usar janela em foco agora" captura o próprio HaxelTimer ao clicar; o usuário não vê a lista de apps abertos. O alvo deve ser a **aplicação (processo)**: qualquer janela desse processo conta como em foco.
 
 **Comportamento**
 
 - Input: limite de ausência em **segundos** (`away limit`).
-- Botão **"Usar janela em foco agora"** captura `IFocusMonitor.GetFocusedWindowId()` e define a janela alvo.
-- Botões: **Start**, **Stop**.
-- Display: ativo?, id da janela de foco, duração de ausência atual, limite configurado.
-- No alerta (ultrapassou limite): som + `MessageBox`/notificação via `IUserNotifier`.
+- **Primário:** `ComboBox`/`lista` de janelas top-level abertas (`DisplayMemberPath=Display`), alimentada por `IOpenWindowEnumerator.ListOpenWindows()`.
+- Botão **"Atualizar lista"** reinspeciona e rebinda a lista.
+- Ao selecionar um item, define o alvo (`WindowId` / texto associado) usado no Start.
+- Start usa o `OpenWindowInfo.WindowId` selecionado (formato `process` ou `process:title`); matching no domínio compara por **processo** (`FocusWindowMatching`).
+- Opcional secundário: botão **"Capturar FG"** (`IFocusMonitor.GetFocusedWindowId`) — só se útil; UX principal é lista + atualizar.
+- Ao abrir a aba / após init: refresh da lista uma vez.
+- Botões: **Iniciar**, **Parar**.
+- Display: ativo?, ausência atual, limite; no alerta: som + `IUserNotifier`.
 
 **Critérios de aceite**
 
 - **Given** limite ≤ 0 **When** Start **Then** rejeita (sem sessão ativa); display continua inativo.
-- **Given** limite válido e janela capturada **When** Start **Then** display mostra ativo=true, focus id da captura, ausência≈0, limite = valor do input.
-- **Given** UI aberta **When** clica "Usar janela em foco agora" **Then** focus id no display = valor retornado por `IFocusMonitor.GetFocusedWindowId()`.
+- **Given** limite válido e item selecionado na lista **When** Start **Then** sessão inicia com `WindowId` do item; ativo=true; ausência≈0; limite = input.
+- **Given** UI após init / "Atualizar lista" **When** observa ComboBox **Then** itens = retorno de `IOpenWindowEnumerator` (Display visível); lista refreshável.
+- **Given** item com processo `notepad` selecionado e FG `notepad:OutroTitulo` **When** Tick **Then** ausência = 0 (match por processo).
+- **Given** FG de outro processo **When** Tick após limite **Then** alerta uma vez por ciclo.
 - **Given** sessão ativa **When** Stop **Then** ativo=false; sem novos alertas.
-- **Given** sessão ativa e ausência ultrapassa o limite (via monitor/clock) **When** ciclo de alerta dispara **Then** `ISoundPlayer` toca e `IUserNotifier` notifica (MessageBox ou equivalente injetável) **uma** vez por ciclo (sem spam por tick).
 - **Assert** UI não implementa contagem de ausência; apenas observa `IAdhdFocusSession` / portas injetadas.
+- **Assert** matching documentado: `IsOnFocusTarget` — igualdade exata **ou** partes de processo iguais (`OrdinalIgnoreCase`).
 
 ### 9.3 Presets UI (mínimo)
 

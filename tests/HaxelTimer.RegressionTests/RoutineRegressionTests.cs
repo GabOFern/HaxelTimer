@@ -93,4 +93,34 @@ public sealed class RoutineRegressionTests
         runner.CurrentStepIndex.Should().Be(1);
         runner.RemainingInCurrentStep.Should().Be(TimeSpan.FromSeconds(5));
     }
+
+    /// <summary>
+    /// Hotkey F8 / Prosseguir UI contract: Advance() is only valid in AwaitingAdvance
+    /// (Win32 RegisterHotKey / PreviewKeyDown map to the same Advance() path).
+    /// </summary>
+    [Fact]
+    public void Routine_Advance_OnlyValidInAwaitingAdvance_HotkeyContract()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var runner = new RoutineRunner(clock);
+        runner.Load(new RoutineDefinition(
+            "Hotkey",
+            [
+                new RoutineStep("A", TimeSpan.FromSeconds(2)),
+                new RoutineStep("B", TimeSpan.FromSeconds(2))
+            ]));
+
+        runner.Start();
+        runner.State.Should().Be(RoutineRunState.RunningStep);
+        var actWhileRunning = () => runner.Advance();
+        actWhileRunning.Should().Throw<InvalidOperationException>();
+
+        clock.Advance(TimeSpan.FromSeconds(2));
+        runner.Tick();
+        runner.State.Should().Be(RoutineRunState.AwaitingAdvance);
+
+        runner.Advance();
+        runner.State.Should().Be(RoutineRunState.RunningStep);
+        runner.CurrentStepIndex.Should().Be(1);
+    }
 }
