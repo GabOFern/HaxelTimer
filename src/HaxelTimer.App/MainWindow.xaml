@@ -2,42 +2,42 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="HaxelTimer"
-        Height="620"
-        Width="920"
+        Height="640"
+        Width="940"
         MinHeight="520"
         MinWidth="760"
         Focusable="True"
+        Icon="pack://application:,,,/Assets/app.ico"
         PreviewKeyDown="MainWindow_PreviewKeyDown"
         StateChanged="MainWindow_StateChanged"
         Closing="MainWindow_Closing"
         Closed="MainWindow_Closed"
-        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
-    <DockPanel Margin="24">
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+    <DockPanel Margin="28">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
             <TextBlock Text="HaxelTimer"
                        FontSize="28"
                        FontWeight="SemiBold" />
             <TextBlock Text="Relógio e rotinas para o Windows"
-                       Margin="0,4,0,0"
+                       Margin="0,6,0,0"
                        Opacity="0.7"
                        FontSize="14" />
             <TextBlock x:Name="WallClockDisplay"
                        Text="00:00:00"
                        FontSize="36"
                        FontWeight="SemiBold"
-                       Margin="0,12,0,0" />
+                       Margin="0,14,0,0" />
             <TextBlock x:Name="WallDateDisplay"
                        Text=""
                        FontSize="14"
                        Opacity="0.7"
-                       Margin="0,2,0,0" />
+                       Margin="0,4,0,0" />
         </StackPanel>
 
         <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged">
             <!-- Cronômetro (sem grid de presets) -->
             <TabItem x:Name="TabStopwatch" Header="Cronômetro">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="StopwatchDisplay"
                                    Text="00:00:00"
@@ -46,7 +46,7 @@
                                    HorizontalAlignment="Center" />
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
-                                    Margin="0,16,0,0">
+                                    Margin="0,20,0,0">
                             <Button Content="Iniciar" Width="100" Margin="4" Click="StopwatchStart_Click" />
                             <Button Content="Pausar" Width="100" Margin="4" Click="StopwatchPause_Click" />
                             <Button Content="Retomar" Width="100" Margin="4" Click="StopwatchResume_Click" />
@@ -54,7 +54,7 @@
                         </StackPanel>
                         <TextBlock x:Name="StopwatchHotkeyHint"
                                    Text="F9 pausar/retomar cronômetro"
-                                   Margin="0,12,0,0"
+                                   Margin="0,14,0,0"
                                    Opacity="0.55"
                                    FontSize="12"
                                    HorizontalAlignment="Center" />
@@ -64,7 +64,7 @@
 
             <!-- Contagem -->
             <TabItem x:Name="TabCountdown" Header="Contagem">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <DockPanel x:Name="CountdownListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <Button Content="+" Click="CountdownAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Nova contagem" />
@@ -95,10 +95,10 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="12" Margin="8" BorderBrush="#33000000" BorderThickness="1" Width="200">
+                                        <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,8" />
+                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="▶" Tag="{Binding}" Click="CountdownPlay_Click" Width="36" Margin="2" ToolTip="Executar" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="CountdownEdit_Click" Margin="2" />
@@ -143,7 +143,7 @@
 
             <!-- Pomodoro -->
             <TabItem x:Name="TabPomodoro" Header="Pomodoro">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <DockPanel x:Name="PomodoroListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <Button Content="+" Click="PomodoroAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Novo pomodoro" />
@@ -182,10 +182,10 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="12" Margin="8" BorderBrush="#33000000" BorderThickness="1" Width="200">
+                                        <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,8" />
+                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="▶" Tag="{Binding}" Click="PomodoroPlay_Click" Width="36" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="PomodoroEdit_Click" Margin="2" />
@@ -237,7 +237,7 @@
 
             <!-- Alarme -->
             <TabItem x:Name="TabAlarm" Header="Alarme">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <DockPanel x:Name="AlarmListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <Button Content="+" Click="AlarmAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Novo alarme" />
@@ -267,10 +267,10 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="12" Margin="8" BorderBrush="#33000000" BorderThickness="1" Width="200">
+                                        <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,8" />
+                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="▶" Tag="{Binding}" Click="AlarmPlay_Click" Width="36" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="AlarmEdit_Click" Margin="2" />
@@ -311,7 +311,7 @@
 
             <!-- Rotina -->
             <TabItem x:Name="TabRoutine" Header="Rotina">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <DockPanel x:Name="RoutineListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <Button Content="+" Click="RoutineAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Nova rotina" />
@@ -354,10 +354,10 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="12" Margin="8" BorderBrush="#33000000" BorderThickness="1" Width="200">
+                                        <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,8" />
+                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="▶" Tag="{Binding}" Click="RoutinePlay_Click" Width="36" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="RoutineEdit_Click" Margin="2" />
@@ -411,7 +411,7 @@
 
             <!-- ADHD -->
             <TabItem x:Name="TabAdhd" Header="ADHD">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <DockPanel x:Name="AdhdListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <Button Content="+" Click="AdhdAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Novo foco ADHD" />
@@ -447,10 +447,10 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="12" Margin="8" BorderBrush="#33000000" BorderThickness="1" Width="200">
+                                        <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,8" />
+                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="▶" Tag="{Binding}" Click="AdhdPlay_Click" Width="36" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="AdhdEdit_Click" Margin="2" />
@@ -500,7 +500,7 @@
 
             <!-- Ajustes (hotkeys) -->
             <TabItem x:Name="TabSettings" Header="Ajustes">
-                <Grid Margin="16">
+                <Grid Margin="20">
                     <StackPanel MaxWidth="420" HorizontalAlignment="Left">
                         <TextBlock Text="Atalhos" FontSize="18" Margin="0,0,0,16" />
                         <StackPanel Margin="0,0,0,12">

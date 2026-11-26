@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -7,9 +8,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
+using HaxelTimer.App.Dwm;
 using HaxelTimer.App.Hotkeys;
 using HaxelTimer.App.Presets;
+using HaxelTimer.Core.Assets;
 using HaxelTimer.Core.Audio;
 using HaxelTimer.Core.Common;
 using HaxelTimer.Core.Configs;
@@ -128,11 +132,29 @@ public partial class MainWindow : Window
         _trayIcon = new WinForms.NotifyIcon
         {
             Text = "HaxelTimer",
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = LoadTrayIcon(),
             Visible = true,
             ContextMenuStrip = menu
         };
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+    }
+
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        var iconPath = AppIconPaths.ResolveRelativeToBase(AppContext.BaseDirectory);
+        if (File.Exists(iconPath))
+        {
+            try
+            {
+                return new System.Drawing.Icon(iconPath);
+            }
+            catch
+            {
+                // fall through to default
+            }
+        }
+
+        return System.Drawing.SystemIcons.Application;
     }
 
     private void RestoreFromTray()
@@ -947,6 +969,9 @@ public partial class MainWindow : Window
         _hwndSource = HwndSource.FromHwnd(helper.Handle);
         _hwndSource?.AddHook(WndProc);
         SyncRoutineAdvanceHotkeyRegistration();
+
+        if (MicaHelper.TryApply(helper.Handle))
+            Background = Brushes.Transparent;
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)

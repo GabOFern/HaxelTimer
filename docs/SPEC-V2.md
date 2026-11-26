@@ -278,27 +278,31 @@ O app foi pedido como “relógio”; falta mostrar a hora atual.
 
 ---
 
-## 7. Visual Fluent / Windows atual
+## 7. Visual Fluent / Windows atual — **status: feito (V2-M7)**
 
 ### 7.1 Problema
 
 UI WPF genérica, longe de app inbox Windows 11.
 
-### 7.2 Solução (MVP visual)
+### 7.2 Solução (MVP visual — KISS, sem WPF-UI)
 
-- Tema claro/escuro seguindo sistema (`SystemTheme` / `RequestTheme`).
-- Tipografia Segoe UI Variable (já parcial).
-- Mica/Acrylic backdrop se viável em WPF (`WindowChrome` / pacotes Fluent) **ou** migrar shell para WinUI 3 quando workload existir.
-- Espaçamento e tipografia alinhados; ícone de app próprio (não só `SystemIcons.Application` na bandeja).
+- Estilos em `App.xaml` com `DynamicResource` / `SystemColors` (fundo, botões, tabs) — claro/escuro seguem o sistema.
+- Tipografia Segoe UI Variable; espaçamento um pouco maior; cards de preset com style `PresetCard` (CornerRadius 8, padding, borda leve).
+- Ícone próprio `Assets/app.ico`: `ApplicationIcon` no csproj, `Window.Icon`, Resource + Content `CopyToOutputDirectory`; bandeja carrega via `AppIconPaths.ResolveRelativeToBase(AppContext.BaseDirectory)` (não `SystemIcons.Application`).
+- Mica (Windows 11): `Dwm/MicaHelper.TryApply` via `DwmSetWindowAttribute` (`DWMWA_SYSTEMBACKDROP_TYPE=38`, Mica=2); falha silenciosa em OS antigo / hwnd inválido; fundo translúcido se aplicado.
 
-### 7.3 Critérios
+### 7.3 Critérios (testáveis)
 
-- Checklist manual + smoke: tema sistema respeitado; ícone custom na janela/bandeja.
-- Não quebrar abas existentes (regressão funcional via testes de domínio + smoke manual UI).
+- **Given** baseDirectory `C:\App` **When** `AppIconPaths.ResolveRelativeToBase` **Then** path combina `Assets` + `app.ico` sob a base (separador OS).
+- **Given** baseDirectory com trailing separator **When** Resolve **Then** path ainda termina com `Assets` + `app.ico`.
+- **Assert** `MicaHelper.TryApply(IntPtr.Zero)` retorna `false` sem lançar (contrato do helper; smoke OS antigo = no-op).
+- Checklist manual / smoke: tema sistema; ícone custom na janela e bandeja; Mica quando Win11.
+- Não quebrar abas existentes (regressões de domínio verdes).
+- Unitários: `AppIconPathsTests`. Regressão: `Fluent_AppIconPath_ResolvesUnderAssets`.
 
 ---
 
-## 8. Hotkeys configuráveis — **status: feito (parcial V2-M7)**
+## 8. Hotkeys configuráveis — **status: feito (V2-M7)**
 
 ### 8.1 Problema
 
@@ -311,7 +315,7 @@ F8/F9 fixos; pedido original falava em “configurar pra ir pro próximo via tec
 - UI: aba **Ajustes** com TextBox + Salvar → persiste JSON e re-registra hotkey global de Advance.
 - `PreviewKeyDown` e `RegisterHotKey` usam teclas parseadas das settings (`Enum.TryParse<Key>` + `VirtualKeyMap.FromWpfKey` para F1–F12).
 - Hints nas abas Cronômetro/Rotina refletem as teclas configuradas.
-- Fora deste MVP: Fluent/Mica/ícone custom (pendente no restante de V2-M7).
+- Visual Fluent / Mica / ícone: ver §7 (mesmo marco V2-M7).
 
 ### 8.3 Critérios
 
@@ -359,4 +363,4 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 | V2-M4 Pomodoro UI completa | **Feito** — LongBreak minutes + Every N no editor Pomodoro |
 | V2-M5 Rotina repetições | **Feito** — `RoutineExpansion.Expand` + OptionsJson `repeat` + UI Repetições |
 | V2-M6 Áudio volume | **Feito** — `MediaSoundPlayer` + `SoundVolume`/`WavToneGenerator`; App/DI; `Alarm_VolumeZero_DoesNotPlayAudible` |
-| V2-M7 Fluent + hotkeys config | **Feito (parcial)** — hotkeys config feito; Fluent/ícone pendente |
+| V2-M7 Fluent + hotkeys config | **Feito** — hotkeys config + Fluent styles/`PresetCard` + Mica + `Assets/app.ico` (janela/bandeja) |

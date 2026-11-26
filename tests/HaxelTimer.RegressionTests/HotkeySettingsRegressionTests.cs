@@ -5,7 +5,7 @@ using HaxelTimer.Infrastructure.Persistence;
 namespace HaxelTimer.RegressionTests;
 
 /// <summary>
-/// Named regression scenarios for configurable hotkeys (SPEC-V2 §8 / V2-M7 parcial).
+/// Named regression scenarios for configurable hotkeys (SPEC-V2 §8 / V2-M7).
 /// </summary>
 public sealed class HotkeySettingsRegressionTests
 {
