@@ -128,31 +128,37 @@
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="CountdownEditorPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="420" HorizontalAlignment="Center" Margin="0,8,0,16">
-                            <TextBlock Text="Contagem" FontSize="18" Margin="0,0,0,12" />
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
-                                <TextBox x:Name="CountdownName" Width="320" HorizontalAlignment="Left" />
+                        <Border Style="{StaticResource EditorShell}">
+                            <StackPanel>
+                                <TextBlock Text="Contagem" Style="{StaticResource SectionTitle}" />
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="CountdownName" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <WrapPanel HorizontalAlignment="Center">
+                                        <StackPanel Margin="8,0" MinWidth="88">
+                                            <TextBlock Text="Horas" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                            <TextBox x:Name="CountdownHours" Width="72" Text="0" TextAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0" MinWidth="88">
+                                            <TextBlock Text="Minutos" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                            <TextBox x:Name="CountdownMinutes" Width="72" Text="1" TextAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0" MinWidth="88">
+                                            <TextBlock Text="Segundos" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                            <TextBox x:Name="CountdownSeconds" Width="72" Text="0" TextAlignment="Center" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                </Border>
+                                <WrapPanel Style="{StaticResource EditorActions}">
+                                    <Button Content="Salvar" Style="{StaticResource PrimaryButton}" MinWidth="120" Margin="4" Click="CountdownSave_Click" />
+                                    <Button Content="Cancelar" MinWidth="110" Margin="4" Click="CountdownEditorCancel_Click" />
+                                </WrapPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <StackPanel Margin="8,0">
-                                    <TextBlock Text="Horas" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="CountdownHours" Width="64" Text="0" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8,0">
-                                    <TextBlock Text="Minutos" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="CountdownMinutes" Width="64" Text="1" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8,0">
-                                    <TextBlock Text="Segundos" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="CountdownSeconds" Width="64" Text="0" TextAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="CountdownSave_Click" />
-                                <Button Content="Cancelar" Width="100" Margin="4" Click="CountdownEditorCancel_Click" />
-                            </StackPanel>
-                        </StackPanel>
+                        </Border>
                     </ScrollViewer>
                 </Grid>
             </TabItem>
@@ -216,38 +222,45 @@
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="PomodoroEditorPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="480" HorizontalAlignment="Center" Margin="0,8,0,16">
-                            <TextBlock Text="Pomodoro" FontSize="18" Margin="0,0,0,12" />
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
-                                <TextBox x:Name="PomodoroName" Width="320" HorizontalAlignment="Left" />
+                        <Border Style="{StaticResource EditorShell}">
+                            <StackPanel>
+                                <TextBlock Text="Pomodoro" Style="{StaticResource SectionTitle}" />
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="PomodoroName" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Durações" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                        <WrapPanel HorizontalAlignment="Center">
+                                            <StackPanel Margin="8" MinWidth="100">
+                                                <TextBlock Text="Foco (min)" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="PomodoroFocusMinutes" Width="80" Text="25" TextAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Margin="8" MinWidth="100">
+                                                <TextBlock Text="Pausa (min)" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="PomodoroBreakMinutes" Width="80" Text="5" TextAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Margin="8" MinWidth="100">
+                                                <TextBlock Text="Pausa longa" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="PomodoroLongBreakMinutes" Width="80" Text="15" TextAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Margin="8" MinWidth="100">
+                                                <TextBlock Text="A cada N focos" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="PomodoroLongBreakEvery" Width="80" Text="4" TextAlignment="Center" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                        <CheckBox x:Name="PomodoroAutoAdvance" Content="Avanço automático" IsChecked="True" Margin="4,8,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <WrapPanel Style="{StaticResource EditorActions}">
+                                    <Button Content="Salvar" Style="{StaticResource PrimaryButton}" MinWidth="120" Margin="4" Click="PomodoroSave_Click" />
+                                    <Button Content="Cancelar" MinWidth="110" Margin="4" Click="PomodoroEditorCancel_Click" />
+                                </WrapPanel>
                             </StackPanel>
-                            <WrapPanel HorizontalAlignment="Center" Margin="0,0,0,12">
-                                <StackPanel Margin="8">
-                                    <TextBlock Text="Foco (min)" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="PomodoroFocusMinutes" Width="72" Text="25" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8">
-                                    <TextBlock Text="Pausa (min)" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="PomodoroBreakMinutes" Width="72" Text="5" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8">
-                                    <TextBlock Text="Pausa longa (min)" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="PomodoroLongBreakMinutes" Width="72" Text="15" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8">
-                                    <TextBlock Text="A cada N focos" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="PomodoroLongBreakEvery" Width="72" Text="4" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8" VerticalAlignment="Bottom">
-                                    <CheckBox x:Name="PomodoroAutoAdvance" Content="Avanço automático" IsChecked="True" />
-                                </StackPanel>
-                            </WrapPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="PomodoroSave_Click" />
-                                <Button Content="Cancelar" Width="100" Margin="4" Click="PomodoroEditorCancel_Click" />
-                            </StackPanel>
-                        </StackPanel>
+                        </Border>
                     </ScrollViewer>
                 </Grid>
             </TabItem>
@@ -301,27 +314,33 @@
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="AlarmEditorPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="420" HorizontalAlignment="Center" Margin="0,8,0,16">
-                            <TextBlock Text="Alarme" FontSize="18" Margin="0,0,0,12" />
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
-                                <TextBox x:Name="AlarmName" Width="320" HorizontalAlignment="Left" />
+                        <Border Style="{StaticResource EditorShell}">
+                            <StackPanel>
+                                <TextBlock Text="Alarme" Style="{StaticResource SectionTitle}" />
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="AlarmName" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <WrapPanel HorizontalAlignment="Center">
+                                        <StackPanel Margin="8,0" MinWidth="120">
+                                            <TextBlock Text="Horário (HH:mm)" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                            <TextBox x:Name="AlarmTargetTime" Width="110" Text="07:00" TextAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Margin="8,0" MinWidth="120">
+                                            <TextBlock Text="Volume (0–100)" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                            <TextBox x:Name="AlarmVolume" Width="90" Text="70" TextAlignment="Center" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                </Border>
+                                <WrapPanel Style="{StaticResource EditorActions}">
+                                    <Button Content="Salvar" Style="{StaticResource PrimaryButton}" MinWidth="120" Margin="4" Click="AlarmSave_Click" />
+                                    <Button Content="Cancelar" MinWidth="110" Margin="4" Click="AlarmEditorCancel_Click" />
+                                </WrapPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <StackPanel Margin="8,0">
-                                    <TextBlock Text="Horário (HH:mm)" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="AlarmTargetTime" Width="96" Text="07:00" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="8,0">
-                                    <TextBlock Text="Volume (0–100)" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="AlarmVolume" Width="72" Text="70" TextAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="AlarmSave_Click" />
-                                <Button Content="Cancelar" Width="100" Margin="4" Click="AlarmEditorCancel_Click" />
-                            </StackPanel>
-                        </StackPanel>
+                        </Border>
                     </ScrollViewer>
                 </Grid>
             </TabItem>
@@ -389,40 +408,58 @@
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="RoutineEditorPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="520" HorizontalAlignment="Center" Margin="0,8,0,16">
-                            <TextBlock Text="Rotina" FontSize="18" Margin="0,0,0,12" />
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
-                                <TextBox x:Name="RoutineName" Text="Minha rotina" Width="320" HorizontalAlignment="Left" />
+                        <Border Style="{StaticResource EditorShell}">
+                            <StackPanel>
+                                <TextBlock Text="Rotina" Style="{StaticResource SectionTitle}" />
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="RoutineName" Text="Minha rotina" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Novo passo" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                        <WrapPanel>
+                                            <StackPanel Margin="0,0,10,8" MinWidth="160">
+                                                <TextBlock Text="Nome do passo" Style="{StaticResource FieldLabel}" />
+                                                <TextBox x:Name="RoutineStepName" Text="Aquecimento" MinWidth="160" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,10,8" MinWidth="72">
+                                                <TextBlock Text="Min" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="RoutineStepMinutes" Width="64" Text="1" TextAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,10,8" MinWidth="72">
+                                                <TextBlock Text="Seg" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="RoutineStepSeconds" Width="64" Text="0" TextAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,0,10,8" MinWidth="88">
+                                                <TextBlock Text="Repetições" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center" />
+                                                <TextBox x:Name="RoutineStepRepeat" Width="64" Text="1" TextAlignment="Center" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                        <WrapPanel Margin="0,4,0,0">
+                                            <Button Content="Adicionar passo" Style="{StaticResource PrimaryButton}" MinWidth="140" Margin="0,0,8,4" Click="RoutineAddStep_Click" />
+                                            <Button Content="Remover selecionado" MinWidth="150" Margin="0,0,0,4" Click="RoutineRemoveStep_Click" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Passos da rotina" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                                        <ListBox x:Name="RoutineStepsList"
+                                                 MinHeight="120"
+                                                 MaxHeight="200"
+                                                 DisplayMemberPath="Display"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                                    </StackPanel>
+                                </Border>
+                                <WrapPanel Style="{StaticResource EditorActions}">
+                                    <Button Content="Salvar" Style="{StaticResource PrimaryButton}" MinWidth="120" Margin="4" Click="RoutineSave_Click" />
+                                    <Button Content="Cancelar" MinWidth="110" Margin="4" Click="RoutineEditorCancel_Click" />
+                                </WrapPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Passo" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="RoutineStepName" Width="160" Text="Aquecimento" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Min" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="RoutineStepMinutes" Width="56" Text="1" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Seg" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="RoutineStepSeconds" Width="56" Text="0" TextAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Repetições" Style="{StaticResource MutedText}" FontSize="12" />
-                                    <TextBox x:Name="RoutineStepRepeat" Width="56" Text="1" TextAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Content="Adicionar passo" Style="{StaticResource PrimaryButton}" Width="150" Margin="0,0,8,0" Click="RoutineAddStep_Click" />
-                                <Button Content="Remover selecionado" Width="160" Click="RoutineRemoveStep_Click" />
-                            </StackPanel>
-                            <ListBox x:Name="RoutineStepsList" Height="140" Margin="0,0,0,16" DisplayMemberPath="Display" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="RoutineSave_Click" />
-                                <Button Content="Cancelar" Width="100" Margin="4" Click="RoutineEditorCancel_Click" />
-                            </StackPanel>
-                        </StackPanel>
+                        </Border>
                     </ScrollViewer>
                 </Grid>
             </TabItem>
@@ -482,36 +519,67 @@
                         </ScrollViewer>
                     </DockPanel>
                     <ScrollViewer x:Name="AdhdEditorPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="480" HorizontalAlignment="Center" Margin="0,8,0,16">
-                            <TextBlock Text="ADHD" FontSize="18" Margin="0,0,0,12" />
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
-                                <TextBox x:Name="AdhdName" Width="320" HorizontalAlignment="Left" />
+                        <Border Style="{StaticResource EditorShell}">
+                            <StackPanel>
+                                <TextBlock Text="Foco ADHD" Style="{StaticResource SectionTitle}" />
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="AdhdName" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Limite de ausência (segundos)" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="AdhdAwaySeconds" Width="120" Text="30" TextAlignment="Center" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource FieldGroup}">
+                                    <StackPanel>
+                                        <TextBlock Text="Janelas permitidas" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Só estas janelas contam como foco. Remova ou adicione processos conforme precisar."
+                                                   Style="{StaticResource MutedText}"
+                                                   FontSize="11"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,0,10" />
+                                        <ListBox x:Name="AdhdAllowedList"
+                                                 MinHeight="128"
+                                                 MaxHeight="200"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                                        <TextBlock Text="Janela aberta"
+                                                   Style="{StaticResource FieldLabel}"
+                                                   Margin="0,14,0,0" />
+                                        <ComboBox x:Name="AdhdWindowList"
+                                                  DisplayMemberPath="Display"
+                                                  HorizontalAlignment="Stretch" />
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button Content="Adicionar"
+                                                    Style="{StaticResource PrimaryButton}"
+                                                    MinWidth="110"
+                                                    Margin="0,0,8,8"
+                                                    Click="AdhdAllowedAdd_Click" />
+                                            <Button Content="Remover"
+                                                    MinWidth="110"
+                                                    Margin="0,0,8,8"
+                                                    Click="AdhdAllowedRemove_Click" />
+                                            <Button Content="Atualizar lista"
+                                                    MinWidth="130"
+                                                    Margin="0,0,8,8"
+                                                    Click="AdhdRefreshWindows_Click" />
+                                            <Button Content="Capturar FG"
+                                                    MinWidth="120"
+                                                    Margin="0,0,0,8"
+                                                    Click="AdhdCaptureFocus_Click"
+                                                    ToolTip="Adiciona a janela em primeiro plano à allow-list" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <WrapPanel Style="{StaticResource EditorActions}">
+                                    <Button Content="Salvar" Style="{StaticResource PrimaryButton}" MinWidth="120" Margin="4" Click="AdhdSave_Click" />
+                                    <Button Content="Cancelar" MinWidth="110" Margin="4" Click="AdhdEditorCancel_Click" />
+                                </WrapPanel>
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Limite de ausência (s)" Style="{StaticResource MutedText}" FontSize="12" />
-                                <TextBox x:Name="AdhdAwaySeconds" Width="96" Text="30" TextAlignment="Center" HorizontalAlignment="Left" />
-                            </StackPanel>
-                            <TextBlock Text="Janelas permitidas" Style="{StaticResource MutedText}" FontSize="12" Margin="0,0,0,4" />
-                            <ListBox x:Name="AdhdAllowedList" Height="120" Margin="0,0,0,8" />
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <ComboBox x:Name="AdhdWindowList"
-                                          Width="280"
-                                          DisplayMemberPath="Display"
-                                          Margin="0,0,8,0" />
-                                <Button Content="Adicionar" Style="{StaticResource PrimaryButton}" Width="100" Margin="0,0,4,0" Click="AdhdAllowedAdd_Click" />
-                                <Button Content="Remover" Width="90" Click="AdhdAllowedRemove_Click" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                                <Button Content="Atualizar lista" Width="140" Margin="0,0,8,0" Click="AdhdRefreshWindows_Click" />
-                                <Button Content="Capturar FG" Width="120" Click="AdhdCaptureFocus_Click"
-                                        ToolTip="Adiciona a janela em primeiro plano à allow-list" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="AdhdSave_Click" />
-                                <Button Content="Cancelar" Width="100" Margin="4" Click="AdhdEditorCancel_Click" />
-                            </StackPanel>
-                        </StackPanel>
+                        </Border>
                     </ScrollViewer>
                 </Grid>
             </TabItem>
@@ -519,27 +587,35 @@
             <!-- Ajustes (hotkeys) -->
             <TabItem x:Name="TabSettings" Header="Ajustes">
                 <Grid Margin="20">
-                    <StackPanel MaxWidth="420" HorizontalAlignment="Left">
-                        <TextBlock Text="Atalhos" FontSize="18" Margin="0,0,0,16" />
-                        <StackPanel Margin="0,0,0,12">
-                            <TextBlock Text="Prosseguir rotina" Style="{StaticResource MutedText}" FontSize="12" />
-                            <TextBox x:Name="SettingsAdvanceKey" Width="120" HorizontalAlignment="Left" Text="F8" />
+                    <Border Style="{StaticResource EditorShell}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="Atalhos" Style="{StaticResource SectionTitle}" />
+                            <Border Style="{StaticResource FieldGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="Prosseguir rotina" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="SettingsAdvanceKey" Width="140" HorizontalAlignment="Left" Text="F8" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource FieldGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="Pausar/retomar cronômetro" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="SettingsStopwatchKey" Width="140" HorizontalAlignment="Left" Text="F9" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Use nomes de tecla WPF (ex.: F7, F8, F12)."
+                                       Style="{StaticResource MutedText}"
+                                       FontSize="12"
+                                       Margin="0,0,0,8"
+                                       TextWrapping="Wrap" />
+                            <WrapPanel Style="{StaticResource EditorActions}">
+                                <Button Content="Salvar"
+                                        Style="{StaticResource PrimaryButton}"
+                                        MinWidth="120"
+                                        Margin="4"
+                                        Click="SettingsSaveHotkeys_Click" />
+                            </WrapPanel>
                         </StackPanel>
-                        <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Pausar/retomar cronômetro" Style="{StaticResource MutedText}" FontSize="12" />
-                            <TextBox x:Name="SettingsStopwatchKey" Width="120" HorizontalAlignment="Left" Text="F9" />
-                        </StackPanel>
-                        <TextBlock Text="Use nomes de tecla WPF (ex.: F7, F8, F12)."
-                                   Style="{StaticResource MutedText}"
-                                   FontSize="12"
-                                   Margin="0,0,0,12"
-                                   TextWrapping="Wrap" />
-                        <Button Content="Salvar"
-                                Style="{StaticResource PrimaryButton}"
-                                Width="110"
-                                HorizontalAlignment="Left"
-                                Click="SettingsSaveHotkeys_Click" />
-                    </StackPanel>
+                    </Border>
                 </Grid>
             </TabItem>
         </TabControl>

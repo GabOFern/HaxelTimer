@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using HaxelTimer.App.Dwm;
 using HaxelTimer.App.Hotkeys;
@@ -280,14 +281,33 @@ public partial class MainWindow : Window
 
     private static void ShowList(FrameworkElement listPane, FrameworkElement editorPane)
     {
-        listPane.Visibility = Visibility.Visible;
+        editorPane.BeginAnimation(UIElement.OpacityProperty, null);
         editorPane.Visibility = Visibility.Collapsed;
+        AnimatePaneIn(listPane);
     }
 
     private static void ShowEditor(FrameworkElement listPane, FrameworkElement editorPane)
     {
+        listPane.BeginAnimation(UIElement.OpacityProperty, null);
         listPane.Visibility = Visibility.Collapsed;
-        editorPane.Visibility = Visibility.Visible;
+        AnimatePaneIn(editorPane);
+    }
+
+    private static void AnimatePaneIn(FrameworkElement pane)
+    {
+        pane.Opacity = 0;
+        if (pane.RenderTransform is not TranslateTransform)
+            pane.RenderTransform = new TranslateTransform();
+
+        var transform = (TranslateTransform)pane.RenderTransform;
+        transform.Y = 14;
+        pane.Visibility = Visibility.Visible;
+
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease };
+        var slide = new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease };
+        pane.BeginAnimation(UIElement.OpacityProperty, fade);
+        transform.BeginAnimation(TranslateTransform.YProperty, slide);
     }
 
     private static PresetCardVm? CardFromSender(object sender) =>
