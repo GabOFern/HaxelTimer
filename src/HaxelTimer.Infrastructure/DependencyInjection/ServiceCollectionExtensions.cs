@@ -1,6 +1,9 @@
+using System.Runtime.Versioning;
 using HaxelTimer.Core.Audio;
 using HaxelTimer.Core.Configs;
+using HaxelTimer.Core.Focus;
 using HaxelTimer.Infrastructure.Audio;
+using HaxelTimer.Infrastructure.Focus;
 using HaxelTimer.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,6 +26,14 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IConfigRepository>(_ => new JsonConfigRepository(path));
         services.AddSingleton<ISoundPlayer, BeepSoundPlayer>();
+
+        if (OperatingSystem.IsWindows())
+            AddWindowsFocusMonitor(services);
+
         return services;
     }
+
+    [SupportedOSPlatform("windows")]
+    private static void AddWindowsFocusMonitor(IServiceCollection services) =>
+        services.AddSingleton<IFocusMonitor, Win32FocusMonitor>();
 }

@@ -45,6 +45,7 @@ public sealed class RoutineRegressionTests
             [new RoutineStep("Hold", TimeSpan.FromSeconds(5))]));
 
         runner.Start();
+        player.Played.Where(c => c.Kind == SoundCueKind.StartSequenceBeep).Should().HaveCount(3);
 
         clock.Advance(TimeSpan.FromSeconds(2));
         runner.Tick();
@@ -53,13 +54,13 @@ public sealed class RoutineRegressionTests
         clock.Advance(TimeSpan.FromSeconds(1));
         runner.Tick();
 
-        player.Played.Should().HaveCount(3);
-        player.Played.Should().OnlyContain(c => c.Kind == SoundCueKind.NearEndTick);
-        player.Played[0].Pitch.Should().Be(player.Played[1].Pitch);
-        player.Played[2].Pitch.Should().BeLessThan(player.Played[0].Pitch);
-        player.Played[0].Should().Be(RoutineSoundCues.NearEnd(3));
-        player.Played[1].Should().Be(RoutineSoundCues.NearEnd(2));
-        player.Played[2].Should().Be(RoutineSoundCues.NearEnd(1));
+        var nearEnd = player.Played.Where(c => c.Kind == SoundCueKind.NearEndTick).ToList();
+        nearEnd.Should().HaveCount(3);
+        nearEnd[0].Pitch.Should().Be(nearEnd[1].Pitch);
+        nearEnd[2].Pitch.Should().BeLessThan(nearEnd[0].Pitch);
+        nearEnd[0].Should().Be(RoutineSoundCues.NearEnd(3));
+        nearEnd[1].Should().Be(RoutineSoundCues.NearEnd(2));
+        nearEnd[2].Should().Be(RoutineSoundCues.NearEnd(1));
     }
 
     [Fact]
@@ -78,12 +79,11 @@ public sealed class RoutineRegressionTests
         runner.Start();
         clock.Advance(TimeSpan.FromSeconds(2));
         runner.Tick();
-        // Discard near-end cues from first step
-        var playedBeforeAdvance = player.Played.Count;
+        player.Clear();
 
         runner.Advance();
 
-        var startCues = player.Played.Skip(playedBeforeAdvance).ToList();
+        var startCues = player.Played.Where(c => c.Kind == SoundCueKind.StartSequenceBeep).ToList();
         startCues.Should().HaveCount(3);
         startCues.Should().OnlyContain(c => c.Kind == SoundCueKind.StartSequenceBeep);
         startCues[2].Pitch.Should().BeGreaterThan(startCues[0].Pitch);

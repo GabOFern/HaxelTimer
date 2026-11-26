@@ -24,6 +24,15 @@ public sealed class RoutineRunner
 
     public int CurrentStepIndex { get; private set; }
 
+    public RoutineDefinition? Definition => _definition;
+
+    public RoutineStep? CurrentStep =>
+        _definition is not null &&
+        CurrentStepIndex >= 0 &&
+        CurrentStepIndex < _definition.Steps.Count
+            ? _definition.Steps[CurrentStepIndex]
+            : null;
+
     public TimeSpan RemainingInCurrentStep
     {
         get
@@ -32,6 +41,7 @@ public sealed class RoutineRunner
             return State switch
             {
                 RoutineRunState.RunningStep => _stepCountdown?.Remaining ?? TimeSpan.Zero,
+                RoutineRunState.AwaitingAdvance => TimeSpan.Zero,
                 _ => TimeSpan.Zero
             };
         }
@@ -62,7 +72,7 @@ public sealed class RoutineRunner
             return;
 
         CurrentStepIndex = 0;
-        BeginCurrentStep();
+        BeginCurrentStep(playStartSequence: true);
     }
 
     public void Tick() => SyncStep();
@@ -84,14 +94,8 @@ public sealed class RoutineRunner
             return;
         }
 
-        if (_soundPlayer is not null)
-        {
-            foreach (var cue in RoutineSoundCues.StartSequence())
-                _soundPlayer.Play(cue);
-        }
-
         CurrentStepIndex = nextIndex;
-        BeginCurrentStep();
+        BeginCurrentStep(playStartSequence: true);
     }
 
     public void Stop()
@@ -106,10 +110,16 @@ public sealed class RoutineRunner
         _soundPlayer?.Stop();
     }
 
-    private void BeginCurrentStep()
+    private void BeginCurrentStep(bool playStartSequence)
     {
         if (_definition is null)
             throw new InvalidOperationException("No routine loaded.");
+
+        if (playStartSequence && _soundPlayer is not null)
+        {
+            foreach (var cue in RoutineSoundCues.StartSequence())
+                _soundPlayer.Play(cue);
+        }
 
         var step = _definition.Steps[CurrentStepIndex];
         _nearEndPlayed.Clear();

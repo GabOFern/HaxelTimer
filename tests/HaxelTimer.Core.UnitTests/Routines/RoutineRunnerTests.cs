@@ -158,13 +158,31 @@ public sealed class RoutineRunnerTests
             [new RoutineStep("S", TimeSpan.FromSeconds(2))]));
 
         runner.Start();
-        player.PlayCalls.Should().ContainSingle()
+        player.PlayCalls.Where(c => c.Kind == SoundCueKind.StartSequenceBeep).Should().HaveCount(3);
+        player.PlayCalls.Where(c => c.Kind == SoundCueKind.NearEndTick).Should().ContainSingle()
             .Which.Should().Be(RoutineSoundCues.NearEnd(2));
 
         clock.Advance(TimeSpan.FromSeconds(1));
         runner.Tick();
-        player.PlayCalls.Should().HaveCount(2);
-        player.PlayCalls[1].Should().Be(RoutineSoundCues.NearEnd(1));
+        player.PlayCalls.Where(c => c.Kind == SoundCueKind.NearEndTick).Should().HaveCount(2);
+        player.PlayCalls.Last(c => c.Kind == SoundCueKind.NearEndTick).Should().Be(RoutineSoundCues.NearEnd(1));
+    }
+
+    [Fact]
+    public void Start_plays_start_sequence_before_first_step()
+    {
+        var clock = CreateClock();
+        var player = new RecordingSoundPlayer();
+        var runner = new RoutineRunner(clock, player);
+        runner.Load(TwoSteps());
+
+        runner.Start();
+
+        var startCues = player.PlayCalls.Where(c => c.Kind == SoundCueKind.StartSequenceBeep).ToList();
+        startCues.Should().HaveCount(3);
+        startCues[2].Pitch.Should().BeGreaterThan(startCues[0].Pitch);
+        runner.State.Should().Be(RoutineRunState.RunningStep);
+        runner.CurrentStepIndex.Should().Be(0);
     }
 
     [Fact]

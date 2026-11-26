@@ -127,15 +127,35 @@ Define janela de foco. Enquanto ativo e fora dela, conta ausência. Se passar do
 
 **Critérios de aceite**
 
-- [ ] Desativado: sem contagem/alerta.
-- [ ] Ativo + foco na janela: ausência = 0.
-- [ ] Perde foco: contagem inicia e avança com tempo injetado.
-- [ ] Recupera foco antes do limite: reinicia; sem som/notificação.
-- [ ] Ultrapassa limite: um ciclo de alerta (sem spam por tick); rearme após novo ciclo de ausência.
-- [ ] Testável com `IFocusMonitor` fake.
-- [ ] Limite ≤ 0 rejeitado; janela inválida impede Start.
+- [x] Desativado: sem contagem/alerta.
+- [x] Ativo + foco na janela: ausência = 0.
+- [x] Perde foco: contagem inicia e avança com tempo injetado.
+- [x] Recupera foco antes do limite: reinicia; sem som/notificação.
+- [x] Ultrapassa limite: um ciclo de alerta (sem spam por tick); rearme após novo ciclo de ausência.
+- [x] Testável com `IFocusMonitor` fake.
+- [x] Limite ≤ 0 rejeitado; janela inválida impede Start.
 
 **Contratos:** `IFocusMonitor`, `IAdhdFocusSession`, `IUserNotifier`, `ISoundPlayer`, `IClock`.
+
+#### 2.1.1 Monitor Win32 + notificador sem UI
+
+**Problema**  
+No Windows real, `AdhdFocusSession` precisa ler a janela em foreground; a App precisa notificar o usuário sem acoplar Core a WPF/`MessageBox`.
+
+**Solução**
+
+- `Win32FocusMonitor` (Infrastructure): P/Invoke `GetForegroundWindow` + `GetWindowThreadProcessId` + `Process.GetProcessById` (nome) e `GetWindowText` (título). `GetFocusedWindowId()` consulta a FG ao vivo a cada chamada (compatível com `AdhdFocusSession.Tick` que já faz poll). Evento `FocusChanged` opcional/no-op. `[SupportedOSPlatform("windows")]`.
+- **Formato do window id:** `{processName}:{title}` quando o título não é vazio; senão só `{processName}`. Escolha: id estável o bastante para o Start do ADHD capturar a FG atual e comparar com igualdade ordinal nos ticks seguintes; título vazio evita sufixo `:` órfão. Se não houver FG/processo → `null`.
+- `ActionUserNotifier` (Core/Focus): `IUserNotifier` que encaminha para `Action<string, TimeSpan>` — a App passa lambda/UI sem dependência de WPF no Core.
+
+**Critérios de aceite**
+
+- **Given** `ActionUserNotifier` com callback **When** `NotifyReturnToFocus("x", 5s)` **Then** callback recebe `("x", 5s)` uma vez.
+- **Given** Windows **When** `Win32FocusMonitor.GetFocusedWindowId()` **Then** não lança (retorno `string?`; pode ser null se sem FG).
+- **Given** ADHD com `FakeFocusMonitor` **When** ausência > limite **Then** alerta (regressão `Adhd_WithFakeMonitor_StillAlerts`).
+- **Assert** id documentado: `{processName}` ou `{processName}:{title}`.
+
+**Contratos:** `Win32FocusMonitor`, `ActionUserNotifier`; registro opcional de `IFocusMonitor` em `AddHaxelTimerInfrastructure`.
 
 ### 2.2 Rotina (sequência)
 
@@ -298,8 +318,80 @@ Mantém comportamento existente (Iniciar/Pausar/Retomar/Zerar + display).
 | M2 Presets (`IConfigRepository` + JSON) | **Feito** (in-memory + `JsonConfigRepository`) + unitários + regressões |
 | M3 Shell WPF Fluent | **Feito** (Cronômetro + Contagem + Pomodoro + Alarme) |
 | M4 Áudio real | **Feito** (`BeepSoundPlayer` + cues na UI Contagem/Pomodoro/Alarme) |
-| M5 Rotina + cues | **Domínio feito** + testes |
-| M6 ADHD | **Domínio feito** + testes |
+| M5 Rotina + cues | **Feito** (domínio + testes + UI aba Rotina §9.1) |
+| M6 ADHD | **Feito** (domínio + Win32FocusMonitor + ActionUserNotifier + UI aba ADHD §9.2) |
+| M5/M6 Presets UI | **Feito mínimo** (aba Presets §9.3 — Countdown/Pomodoro/Alarm/Routine via OptionsJson) |
 | M7 Hotkeys / polimento | Pendente |
 
 **Política Rotina (último passo):** ao zerar o último passo, estado = `AwaitingAdvance`; `Advance()` confirma e vai para `Completed` (mesmo fluxo de “Prosseguir”).
+
+---
+
+## 9. Shell UI — Rotina, ADHD e Presets
+
+**Problema**  
+Domínio de Rotina (M5) e ADHD (M6) está pronto e testado, mas o shell ainda não expõe execução/edição na UI; presets salvos também não têm superfície mínima para listar/salvar/rodar/apagar a partir das abas.
+
+**Solução**  
+Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sessão ADHD e `IConfigRepository`/`JsonConfigRepository`, sem regras de negócio na UI. Som via `BeepSoundPlayer`; alertas ADHD via `IUserNotifier` + som.
+
+### 9.1 Rotina UI
+
+**Comportamento**
+
+- Usuário pode adicionar **N** passos (nome + minutos + segundos), listá-los e remover o selecionado.
+- Botões: **Start**, **Stop**, **Prosseguir**.
+- **Prosseguir** habilitado **somente** quando o estado for `AwaitingAdvance`.
+- Display: nome/índice do passo atual, tempo restante, estado da sessão.
+- Orquestra `RoutineRunner` + `BeepSoundPlayer` (cues NearEnd / início de passo conforme §2.2–2.3).
+
+**Critérios de aceite**
+
+- **Given** lista vazia **When** adiciona passo "Aquecimento" 0:01:00 **Then** lista contém 1 item com nome e duração; Start ainda respeita validação de rotina não vazia/durações > 0.
+- **Given** N passos na lista **When** seleciona um e remove **Then** aquele passo some; os demais permanecem na ordem.
+- **Given** rotina válida (N≥1, durações > 0) **When** Start **Then** sessão `Running`, display mostra passo índice 1 (ou 0-based documentado), nome do passo e restante ≈ duração do 1º passo.
+- **Given** passo em andamento (`Running`) **When** Stop **Then** sessão para (`Idle`/`Cancelled` conforme Core); Prosseguir desabilitado.
+- **Given** fim de um passo (`AwaitingAdvance`) **When** observa UI **Then** Prosseguir está habilitado; Start/Stop conforme política da sessão.
+- **Given** `AwaitingAdvance` **When** clique em Prosseguir **Then** chama `Advance()`; próximo passo inicia (ou `Completed` se for o último, conforme política §8).
+- **Given** estado ≠ `AwaitingAdvance` **When** observa UI **Then** Prosseguir está desabilitado.
+- **Assert** ticks/cues usam `RoutineRunner` + `BeepSoundPlayer` (sem lógica de tempo na UI).
+
+### 9.2 ADHD UI
+
+**Comportamento**
+
+- Input: limite de ausência em **segundos** (`away limit`).
+- Botão **"Usar janela em foco agora"** captura `IFocusMonitor.GetFocusedWindowId()` e define a janela alvo.
+- Botões: **Start**, **Stop**.
+- Display: ativo?, id da janela de foco, duração de ausência atual, limite configurado.
+- No alerta (ultrapassou limite): som + `MessageBox`/notificação via `IUserNotifier`.
+
+**Critérios de aceite**
+
+- **Given** limite ≤ 0 **When** Start **Then** rejeita (sem sessão ativa); display continua inativo.
+- **Given** limite válido e janela capturada **When** Start **Then** display mostra ativo=true, focus id da captura, ausência≈0, limite = valor do input.
+- **Given** UI aberta **When** clica "Usar janela em foco agora" **Then** focus id no display = valor retornado por `IFocusMonitor.GetFocusedWindowId()`.
+- **Given** sessão ativa **When** Stop **Then** ativo=false; sem novos alertas.
+- **Given** sessão ativa e ausência ultrapassa o limite (via monitor/clock) **When** ciclo de alerta dispara **Then** `ISoundPlayer` toca e `IUserNotifier` notifica (MessageBox ou equivalente injetável) **uma** vez por ciclo (sem spam por tick).
+- **Assert** UI não implementa contagem de ausência; apenas observa `IAdhdFocusSession` / portas injetadas.
+
+### 9.3 Presets UI (mínimo)
+
+**Comportamento**
+
+- Nova aba ou seção **"Presets"**.
+- Listagem filtrada por `FeatureType` (dropdown): nome do preset.
+- Ações: **Salvar** snapshot atual simples de Countdown / Pomodoro / Alarm / Routine como `OptionsJson`; **Run**; **Delete**.
+- KISS: pelo menos **Countdown + Pomodoro + Alarm** com round-trip via `JsonConfigRepository` no `DefaultFilePath`.
+- Preset de **Routine** pode armazenar os passos em JSON (lista de nome + duração).
+
+**Critérios de aceite**
+
+- **Given** dropdown `FeatureType=Countdown` e inputs da aba Contagem preenchidos **When** Salvar com nome único **Then** preset aparece na lista; `OptionsJson` contém o snapshot; arquivo em `JsonConfigRepository.DefaultFilePath` persiste.
+- **Given** preset Countdown salvo **When** nova instância do repositório no mesmo path **Then** listagem inclui o preset (round-trip).
+- **Given** preset Countdown na lista **When** Run **Then** sessão de Contagem inicia com os valores do snapshot (sem mutar o preset).
+- **Given** preset na lista **When** Delete **Then** some da listagem e do arquivo após persistir.
+- **Given** `FeatureType=Pomodoro` / `Alarm` **When** Salvar → reload → Run **Then** mesmos critérios de round-trip e execução (mínimo obrigatório).
+- **Given** `FeatureType=Routine` com passos na lista da Rotina UI **When** Salvar **Then** `OptionsJson` contém os passos; Run reconstrói a lista/execução (pode ser mínimo; não bloqueia o round-trip Countdown/Pomodoro/Alarm).
+- **Given** nome duplicado no mesmo `FeatureType` (case-insensitive) **When** Salvar **Then** falha com feedback; lista inalterada.
+- **Assert** UI usa `IConfigRepository` / `JsonConfigRepository`; sem duplicar regras de unicidade/validação fora do Core/Infra.

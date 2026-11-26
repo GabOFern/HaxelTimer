@@ -18,4 +18,10 @@ public sealed class RecordingSoundPlayer : ISoundPlayer
     }
 
     public void Stop() => _stopCount++;
+
+    public void Clear()
+    {
+        _played.Clear();
+        _stopCount = 0;
+    }
 }
