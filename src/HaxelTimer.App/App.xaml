@@ -15,6 +15,8 @@
         <SolidColorBrush x:Key="Brush.Hover" Color="#FFE4E4E7" />
         <SolidColorBrush x:Key="Brush.Primary" Color="#FF18181B" />
         <SolidColorBrush x:Key="Brush.OnPrimary" Color="#FFFFFFFF" />
+        <SolidColorBrush x:Key="Brush.Selected" Color="#FF0B1F3A" />
+        <SolidColorBrush x:Key="Brush.OnSelected" Color="#FFF8FAFC" />
 
         <Style TargetType="Window">
             <Setter Property="Background" Value="{StaticResource Brush.Canvas}" />
@@ -189,21 +191,30 @@
                                                   Opacity="0.08"
                                                   Color="#000000" />
                             </Border.Effect>
-                            <ContentPresenter ContentSource="Header"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True" />
+                            <!-- TextBlock explícito: o Style global de TextBlock forçava preto no header -->
+                            <TextBlock x:Name="TabHeaderText"
+                                       Text="{TemplateBinding Header}"
+                                       Foreground="{StaticResource Brush.TextMuted}"
+                                       FontFamily="{TemplateBinding FontFamily}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBd" Property="Background" Value="{StaticResource Brush.Primary}" />
-                                <Setter TargetName="TabBd" Property="BorderBrush" Value="{StaticResource Brush.Primary}" />
-                                <Setter Property="Foreground" Value="{StaticResource Brush.OnPrimary}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter TargetName="TabBd" Property="Background" Value="{StaticResource Brush.Selected}" />
+                                <Setter TargetName="TabBd" Property="BorderBrush" Value="{StaticResource Brush.Selected}" />
+                                <Setter TargetName="TabHeaderText" Property="Foreground" Value="{StaticResource Brush.OnSelected}" />
+                                <Setter TargetName="TabHeaderText" Property="FontWeight" Value="SemiBold" />
                             </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsSelected" Value="False" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="TabBd" Property="BorderBrush" Value="{StaticResource Brush.BorderStrong}" />
-                            </Trigger>
+                                <Setter TargetName="TabHeaderText" Property="Foreground" Value="{StaticResource Brush.Text}" />
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
