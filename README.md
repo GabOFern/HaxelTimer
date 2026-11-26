@@ -8,7 +8,8 @@ Aplicação desktop Windows (WPF / .NET 10) no estilo Fluent: relógio com alarm
 - `src/HaxelTimer.Core` — domínio testável (`IClock`, timers, rotina, ADHD, presets)
 - `src/HaxelTimer.Infrastructure` — adapters (JSON/áudio/foco — em evolução)
 - `tests/HaxelTimer.Core.UnitTests` / `tests/HaxelTimer.RegressionTests`
-- `docs/SPEC.md` — critérios testáveis e status dos marcos
+- `docs/SPEC.md` — V1 entregue (M1–M7)
+- `docs/SPEC-V2.md` — backlog (listas “+”, ADHD multi-janela, relógio, etc.)
 
 ## Fluxo Spec → Implement → Test
 

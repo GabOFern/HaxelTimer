@@ -1,8 +1,10 @@
-# HaxelTimer — SPEC
+# HaxelTimer — SPEC (V1 — entregue)
 
 Aplicação desktop Windows em C# no estilo de um programa padrão do Windows atual (Fluent). Relógio com funções de tempo e rotinas configuráveis. Cada função permite **N configurações salvas** e execução imediata.
 
 **Princípios:** SOLID, DRY, KISS. Reutilizar/estender antes de criar. Toda feature segue Spec → Implement → Unitários → Regressões existentes → Novas regressões.
+
+**Backlog / próximo ciclo:** ver [`SPEC-V2.md`](SPEC-V2.md) (listas “+” por aba, ADHD com N janelas, relógio, repetições na rotina, etc.).
 
 ---
 
