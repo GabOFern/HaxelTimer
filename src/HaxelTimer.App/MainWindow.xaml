@@ -177,6 +177,7 @@
                                 </StackPanel>
                                 <Button x:Name="PomodoroConfirmNextButton"
                                         Content="Confirmar próxima fase"
+                                        Style="{StaticResource PrimaryButton}"
                                         Width="200"
                                         Margin="0,8,0,0"
                                         HorizontalAlignment="Center"
@@ -342,7 +343,8 @@
                                     <Button Content="Parar" Width="100" Margin="4" Click="RoutineStop_Click" />
                                     <Button x:Name="RoutineAdvanceButton"
                                             Content="Prosseguir"
-                                            Width="100"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Width="110"
                                             Margin="4"
                                             IsEnabled="False"
                                             Visibility="Collapsed"
@@ -412,7 +414,7 @@
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Content="Adicionar passo" Width="140" Margin="0,0,8,0" Click="RoutineAddStep_Click" />
+                                <Button Content="Adicionar passo" Style="{StaticResource PrimaryButton}" Width="150" Margin="0,0,8,0" Click="RoutineAddStep_Click" />
                                 <Button Content="Remover selecionado" Width="160" Click="RoutineRemoveStep_Click" />
                             </StackPanel>
                             <ListBox x:Name="RoutineStepsList" Height="140" Margin="0,0,0,16" DisplayMemberPath="Display" />
@@ -497,7 +499,7 @@
                                           Width="280"
                                           DisplayMemberPath="Display"
                                           Margin="0,0,8,0" />
-                                <Button Content="Adicionar" Width="90" Margin="0,0,4,0" Click="AdhdAllowedAdd_Click" />
+                                <Button Content="Adicionar" Style="{StaticResource PrimaryButton}" Width="100" Margin="0,0,4,0" Click="AdhdAllowedAdd_Click" />
                                 <Button Content="Remover" Width="90" Click="AdhdAllowedRemove_Click" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
