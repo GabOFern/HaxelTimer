@@ -114,6 +114,32 @@ public sealed class AdhdFocusRegressionTests
     }
 
     [Fact]
+    public void Adhd_AllowList_AnyAllowedProcess_NoAway()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var monitor = new FakeFocusMonitor("Obsidian:Vault");
+        var player = new RecordingSoundPlayer();
+        var notifier = new RecordingUserNotifier();
+        var session = new AdhdFocusSession(monitor, clock, player, notifier);
+
+        session.Start(new[] { "Obsidian", "msedge", "Code" }, TimeSpan.FromSeconds(5));
+        clock.Advance(TimeSpan.FromSeconds(30));
+        session.Tick();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+
+        monitor.FocusedWindowId = "msedge:PDF";
+        session.Tick();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+
+        monitor.FocusedWindowId = "Code:Main";
+        session.Tick();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+
+        player.Played.Should().BeEmpty();
+        notifier.Notifications.Should().BeEmpty();
+    }
+
+    [Fact]
     [SupportedOSPlatform("windows")]
     public void Win32OpenWindowEnumerator_ListOpenWindows_DoesNotThrow()
     {

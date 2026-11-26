@@ -10,6 +10,7 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
     private readonly ISoundPlayer? _soundPlayer;
     private readonly IUserNotifier? _userNotifier;
 
+    private IReadOnlyList<string> _allowedWindowIds = Array.Empty<string>();
     private DateTimeOffset? _awayStartedAt;
     private bool _alertedThisEpisode;
 
@@ -32,6 +33,8 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
 
     public string? FocusWindowId { get; private set; }
 
+    public IReadOnlyList<string> AllowedWindowIds => _allowedWindowIds;
+
     public TimeSpan AwayLimit { get; private set; }
 
     public TimeSpan CurrentAwayDuration { get; private set; }
@@ -41,10 +44,27 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
         if (string.IsNullOrWhiteSpace(focusWindowId))
             throw new ArgumentException("Focus window id must be non-empty.", nameof(focusWindowId));
 
+        Start(new[] { focusWindowId }, awayLimit);
+    }
+
+    public void Start(IReadOnlyList<string> allowedWindowIds, TimeSpan awayLimit)
+    {
+        ArgumentNullException.ThrowIfNull(allowedWindowIds);
+
+        var normalized = allowedWindowIds
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (normalized.Count == 0)
+            throw new ArgumentException("Allowed window ids must contain at least one non-empty id.", nameof(allowedWindowIds));
+
         if (awayLimit <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(awayLimit), awayLimit, "Away limit must be greater than zero.");
 
-        FocusWindowId = focusWindowId;
+        _allowedWindowIds = normalized;
+        FocusWindowId = normalized[0];
         AwayLimit = awayLimit;
         IsActive = true;
         CurrentAwayDuration = TimeSpan.Zero;
@@ -56,6 +76,7 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
     {
         IsActive = false;
         FocusWindowId = null;
+        _allowedWindowIds = Array.Empty<string>();
         AwayLimit = default;
         CurrentAwayDuration = TimeSpan.Zero;
         _awayStartedAt = null;
@@ -66,11 +87,11 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
 
     public void Tick(DateTimeOffset now)
     {
-        if (!IsActive || FocusWindowId is null)
+        if (!IsActive || _allowedWindowIds.Count == 0)
             return;
 
         var focusedId = _focusMonitor.GetFocusedWindowId();
-        var onFocusWindow = FocusWindowMatching.IsOnFocusTarget(focusedId, FocusWindowId);
+        var onFocusWindow = _allowedWindowIds.Any(id => FocusWindowMatching.IsOnFocusTarget(focusedId, id));
 
         if (onFocusWindow)
         {
@@ -88,6 +109,7 @@ public sealed class AdhdFocusSession : IAdhdFocusSession
 
         _alertedThisEpisode = true;
         _soundPlayer?.Play(new SoundCue(SoundCueKind.Notification));
-        _userNotifier?.NotifyReturnToFocus(FocusWindowId, CurrentAwayDuration);
+        var notifyTarget = string.Join(", ", _allowedWindowIds);
+        _userNotifier?.NotifyReturnToFocus(notifyTarget, CurrentAwayDuration);
     }
 }

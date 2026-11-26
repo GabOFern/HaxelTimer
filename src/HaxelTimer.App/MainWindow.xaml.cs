@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using HaxelTimer.App.Presets;
 using HaxelTimer.Core.Audio;
 using HaxelTimer.Core.Common;
 using HaxelTimer.Core.Configs;
@@ -49,6 +50,20 @@ public partial class MainWindow : Window
     private readonly AdhdFocusSession _adhdSession;
     private readonly ObservableCollection<RoutineStepItem> _routineSteps = new();
     private readonly ObservableCollection<OpenWindowInfo> _adhdWindows = new();
+    private readonly ObservableCollection<string> _adhdAllowedIds = new();
+
+    private readonly ObservableCollection<PresetCardVm> _countdownCards = new();
+    private readonly ObservableCollection<PresetCardVm> _pomodoroCards = new();
+    private readonly ObservableCollection<PresetCardVm> _alarmCards = new();
+    private readonly ObservableCollection<PresetCardVm> _routineCards = new();
+    private readonly ObservableCollection<PresetCardVm> _adhdCards = new();
+
+    private Guid? _countdownEditingId;
+    private Guid? _pomodoroEditingId;
+    private Guid? _alarmEditingId;
+    private Guid? _routineEditingId;
+    private Guid? _adhdEditingId;
+
     private CountdownSession? _countdown;
     private PomodoroSession? _pomodoro;
     private AlarmSession? _alarm;
@@ -79,12 +94,19 @@ public partial class MainWindow : Window
         InitializeTrayIcon();
         RoutineStepsList.ItemsSource = _routineSteps;
         AdhdWindowList.ItemsSource = _adhdWindows;
+        AdhdAllowedList.ItemsSource = _adhdAllowedIds;
+        CountdownCards.ItemsSource = _countdownCards;
+        PomodoroCards.ItemsSource = _pomodoroCards;
+        AlarmCards.ItemsSource = _alarmCards;
+        RoutineCards.ItemsSource = _routineCards;
+        AdhdCards.ItemsSource = _adhdCards;
+
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => OnUiTick();
         _uiTimer.Start();
         RefreshAllDisplays();
         RefreshAdhdWindowList();
-        _ = RefreshPresetListAsync();
+        _ = RefreshAllCardCollectionsAsync();
     }
 
     // --- System tray ---
@@ -157,6 +179,82 @@ public partial class MainWindow : Window
         RefreshAdhdDisplay();
     }
 
+    private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded)
+            return;
+
+        if (MainTabs.SelectedItem is TabItem tab)
+            await RefreshCardsForTabAsync(tab);
+    }
+
+    private async Task RefreshAllCardCollectionsAsync()
+    {
+        await RefreshCardsAsync(FeatureType.Countdown, _countdownCards, CountdownEmpty);
+        await RefreshCardsAsync(FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty);
+        await RefreshCardsAsync(FeatureType.Alarm, _alarmCards, AlarmEmpty);
+        await RefreshCardsAsync(FeatureType.Routine, _routineCards, RoutineEmpty);
+        await RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty);
+    }
+
+    private Task RefreshCardsForTabAsync(TabItem tab)
+    {
+        if (ReferenceEquals(tab, TabCountdown))
+            return RefreshCardsAsync(FeatureType.Countdown, _countdownCards, CountdownEmpty);
+        if (ReferenceEquals(tab, TabPomodoro))
+            return RefreshCardsAsync(FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty);
+        if (ReferenceEquals(tab, TabAlarm))
+            return RefreshCardsAsync(FeatureType.Alarm, _alarmCards, AlarmEmpty);
+        if (ReferenceEquals(tab, TabRoutine))
+            return RefreshCardsAsync(FeatureType.Routine, _routineCards, RoutineEmpty);
+        if (ReferenceEquals(tab, TabAdhd))
+            return RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty);
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshCardsAsync(
+        FeatureType featureType,
+        ObservableCollection<PresetCardVm> target,
+        TextBlock emptyLabel)
+    {
+        try
+        {
+            var list = await _configRepository.ListByTypeAsync(featureType);
+            target.Clear();
+            foreach (var cfg in list.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                target.Add(new PresetCardVm
+                {
+                    Id = cfg.Id,
+                    Name = cfg.Name,
+                    Summary = PresetSummaryFormatter.Format(cfg),
+                    Config = cfg
+                });
+            }
+
+            emptyLabel.Visibility = target.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static void ShowList(FrameworkElement listPane, FrameworkElement editorPane)
+    {
+        listPane.Visibility = Visibility.Visible;
+        editorPane.Visibility = Visibility.Collapsed;
+    }
+
+    private static void ShowEditor(FrameworkElement listPane, FrameworkElement editorPane)
+    {
+        listPane.Visibility = Visibility.Collapsed;
+        editorPane.Visibility = Visibility.Visible;
+    }
+
+    private static PresetCardVm? CardFromSender(object sender) =>
+        (sender as FrameworkElement)?.Tag as PresetCardVm;
+
     // --- Cronômetro ---
 
     private void StopwatchStart_Click(object sender, RoutedEventArgs e) => _stopwatch.Start();
@@ -176,7 +274,81 @@ public partial class MainWindow : Window
 
     // --- Contagem ---
 
-    private void CountdownStart_Click(object sender, RoutedEventArgs e) => StartCountdownFromInputs();
+    private void CountdownAdd_Click(object sender, RoutedEventArgs e)
+    {
+        _countdownEditingId = null;
+        CountdownName.Text = string.Empty;
+        CountdownHours.Text = "0";
+        CountdownMinutes.Text = "1";
+        CountdownSeconds.Text = "0";
+        ShowEditor(CountdownListPane, CountdownEditorPane);
+    }
+
+    private void CountdownEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+
+        try
+        {
+            var dto = JsonSerializer.Deserialize<CountdownPresetDto>(card.Config.OptionsJson, PresetJsonOptions)
+                ?? throw new InvalidOperationException("OptionsJson de Contagem inválido.");
+            _countdownEditingId = card.Id;
+            CountdownName.Text = card.Name;
+            CountdownHours.Text = dto.Hours.ToString();
+            CountdownMinutes.Text = dto.Minutes.ToString();
+            CountdownSeconds.Text = dto.Seconds.ToString();
+            ShowEditor(CountdownListPane, CountdownEditorPane);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Contagem", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void CountdownSave_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var name = CountdownName.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                MessageBox.Show("Informe o nome.", "Contagem", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!TrySnapshotCountdownJson(out var optionsJson))
+                return;
+
+            await PersistPresetAsync(FeatureType.Countdown, name, optionsJson, _countdownEditingId);
+            ShowList(CountdownListPane, CountdownEditorPane);
+            await RefreshCardsAsync(FeatureType.Countdown, _countdownCards, CountdownEmpty);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Contagem", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void CountdownEditorCancel_Click(object sender, RoutedEventArgs e)
+    {
+        ShowList(CountdownListPane, CountdownEditorPane);
+        await RefreshCardsAsync(FeatureType.Countdown, _countdownCards, CountdownEmpty);
+    }
+
+    private void CountdownPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        ApplyPresetAndStart(card.Config);
+    }
+
+    private async void CountdownDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        await DeletePresetAsync(card, FeatureType.Countdown, _countdownCards, CountdownEmpty, "Contagem");
+    }
 
     private void CountdownPause_Click(object sender, RoutedEventArgs e) => _countdown?.Pause();
 
@@ -231,7 +403,85 @@ public partial class MainWindow : Window
 
     // --- Pomodoro ---
 
-    private void PomodoroStart_Click(object sender, RoutedEventArgs e) => StartPomodoroFromInputs();
+    private void PomodoroAdd_Click(object sender, RoutedEventArgs e)
+    {
+        _pomodoroEditingId = null;
+        PomodoroName.Text = string.Empty;
+        PomodoroFocusMinutes.Text = "25";
+        PomodoroBreakMinutes.Text = "5";
+        PomodoroLongBreakMinutes.Text = "15";
+        PomodoroLongBreakEvery.Text = "4";
+        PomodoroAutoAdvance.IsChecked = true;
+        ShowEditor(PomodoroListPane, PomodoroEditorPane);
+    }
+
+    private void PomodoroEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+
+        try
+        {
+            var dto = JsonSerializer.Deserialize<PomodoroPresetDto>(card.Config.OptionsJson, PresetJsonOptions)
+                ?? throw new InvalidOperationException("OptionsJson de Pomodoro inválido.");
+            _pomodoroEditingId = card.Id;
+            PomodoroName.Text = card.Name;
+            PomodoroFocusMinutes.Text = dto.FocusMinutes.ToString();
+            PomodoroBreakMinutes.Text = dto.BreakMinutes.ToString();
+            PomodoroLongBreakMinutes.Text = (dto.LongBreakMinutes ?? 15).ToString();
+            PomodoroLongBreakEvery.Text = (dto.LongBreakEvery ?? 4).ToString();
+            PomodoroAutoAdvance.IsChecked = dto.AutoAdvance;
+            ShowEditor(PomodoroListPane, PomodoroEditorPane);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Pomodoro", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void PomodoroSave_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var name = PomodoroName.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                MessageBox.Show("Informe o nome.", "Pomodoro", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!TrySnapshotPomodoroJson(out var optionsJson))
+                return;
+
+            await PersistPresetAsync(FeatureType.Pomodoro, name, optionsJson, _pomodoroEditingId);
+            ShowList(PomodoroListPane, PomodoroEditorPane);
+            await RefreshCardsAsync(FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Pomodoro", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void PomodoroEditorCancel_Click(object sender, RoutedEventArgs e)
+    {
+        ShowList(PomodoroListPane, PomodoroEditorPane);
+        await RefreshCardsAsync(FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty);
+    }
+
+    private void PomodoroPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        ApplyPresetAndStart(card.Config);
+    }
+
+    private async void PomodoroDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        await DeletePresetAsync(card, FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty, "Pomodoro");
+    }
 
     private void PomodoroPause_Click(object sender, RoutedEventArgs e) => _pomodoro?.Pause();
 
@@ -252,7 +502,9 @@ public partial class MainWindow : Window
     private bool StartPomodoroFromInputs()
     {
         if (!TryParsePositiveInt(PomodoroFocusMinutes.Text, "Foco (min)", out var focusMinutes) ||
-            !TryParsePositiveInt(PomodoroBreakMinutes.Text, "Pausa (min)", out var breakMinutes))
+            !TryParsePositiveInt(PomodoroBreakMinutes.Text, "Pausa (min)", out var breakMinutes) ||
+            !TryParsePositiveInt(PomodoroLongBreakMinutes.Text, "Pausa longa (min)", out var longBreakMinutes) ||
+            !TryParsePositiveInt(PomodoroLongBreakEvery.Text, "A cada N focos", out var longBreakEvery))
             return false;
 
         try
@@ -260,6 +512,8 @@ public partial class MainWindow : Window
             var config = new PomodoroConfig(
                 focusMinutes,
                 breakMinutes,
+                longBreakMinutes,
+                longBreakEvery,
                 autoAdvance: PomodoroAutoAdvance.IsChecked == true);
             _pomodoro = new PomodoroSession(_clock, config, _soundPlayer, PhaseCue);
             _pomodoro.Start();
@@ -302,7 +556,79 @@ public partial class MainWindow : Window
 
     // --- Alarme ---
 
-    private void AlarmSchedule_Click(object sender, RoutedEventArgs e) => ScheduleAlarmFromInputs();
+    private void AlarmAdd_Click(object sender, RoutedEventArgs e)
+    {
+        _alarmEditingId = null;
+        AlarmName.Text = string.Empty;
+        AlarmTargetTime.Text = "07:00";
+        AlarmVolume.Text = "70";
+        ShowEditor(AlarmListPane, AlarmEditorPane);
+    }
+
+    private void AlarmEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+
+        try
+        {
+            var dto = JsonSerializer.Deserialize<AlarmPresetDto>(card.Config.OptionsJson, PresetJsonOptions)
+                ?? throw new InvalidOperationException("OptionsJson de Alarme inválido.");
+            _alarmEditingId = card.Id;
+            AlarmName.Text = card.Name;
+            AlarmTargetTime.Text = dto.Time;
+            AlarmVolume.Text = dto.Volume.ToString();
+            ShowEditor(AlarmListPane, AlarmEditorPane);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Alarme", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void AlarmSave_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var name = AlarmName.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                MessageBox.Show("Informe o nome.", "Alarme", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!TrySnapshotAlarmJson(out var optionsJson))
+                return;
+
+            await PersistPresetAsync(FeatureType.Alarm, name, optionsJson, _alarmEditingId);
+            ShowList(AlarmListPane, AlarmEditorPane);
+            await RefreshCardsAsync(FeatureType.Alarm, _alarmCards, AlarmEmpty);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Alarme", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void AlarmEditorCancel_Click(object sender, RoutedEventArgs e)
+    {
+        ShowList(AlarmListPane, AlarmEditorPane);
+        await RefreshCardsAsync(FeatureType.Alarm, _alarmCards, AlarmEmpty);
+    }
+
+    private void AlarmPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        ApplyPresetAndStart(card.Config);
+    }
+
+    private async void AlarmDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        await DeletePresetAsync(card, FeatureType.Alarm, _alarmCards, AlarmEmpty, "Alarme");
+    }
 
     private void AlarmCancel_Click(object sender, RoutedEventArgs e)
     {
@@ -364,6 +690,82 @@ public partial class MainWindow : Window
 
     // --- Rotina ---
 
+    private void RoutineAdd_Click(object sender, RoutedEventArgs e)
+    {
+        _routineEditingId = null;
+        RoutineName.Text = "Minha rotina";
+        _routineSteps.Clear();
+        RoutineStepName.Text = "Aquecimento";
+        RoutineStepMinutes.Text = "1";
+        RoutineStepSeconds.Text = "0";
+        ShowEditor(RoutineListPane, RoutineEditorPane);
+    }
+
+    private void RoutineEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+
+        try
+        {
+            var dto = JsonSerializer.Deserialize<RoutinePresetDto>(card.Config.OptionsJson, PresetJsonOptions)
+                ?? throw new InvalidOperationException("OptionsJson de Rotina inválido.");
+            _routineEditingId = card.Id;
+            var steps = (dto.Steps ?? [])
+                .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds));
+            ApplyRoutineStepsToUi(dto.Name ?? card.Name, steps);
+            ShowEditor(RoutineListPane, RoutineEditorPane);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void RoutineSave_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var name = RoutineName.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                MessageBox.Show("Informe o nome da rotina.", "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!TrySnapshotRoutineJson(out var optionsJson))
+                return;
+
+            await PersistPresetAsync(FeatureType.Routine, name, optionsJson, _routineEditingId);
+            ShowList(RoutineListPane, RoutineEditorPane);
+            await RefreshCardsAsync(FeatureType.Routine, _routineCards, RoutineEmpty);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void RoutineEditorCancel_Click(object sender, RoutedEventArgs e)
+    {
+        ShowList(RoutineListPane, RoutineEditorPane);
+        await RefreshCardsAsync(FeatureType.Routine, _routineCards, RoutineEmpty);
+    }
+
+    private void RoutinePlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        ApplyPresetAndStart(card.Config);
+    }
+
+    private async void RoutineDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        await DeletePresetAsync(card, FeatureType.Routine, _routineCards, RoutineEmpty, "Rotina");
+    }
+
     private void RoutineAddStep_Click(object sender, RoutedEventArgs e)
     {
         var name = RoutineStepName.Text?.Trim() ?? string.Empty;
@@ -393,26 +795,6 @@ public partial class MainWindow : Window
             _routineSteps.Remove(selected);
     }
 
-    private void RoutineStart_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (!TryBuildRoutineDefinition(out var definition))
-                return;
-
-            if (_routineRunner.State is RoutineRunState.RunningStep or RoutineRunState.AwaitingAdvance)
-                _routineRunner.Stop();
-
-            _routineRunner.Load(definition);
-            _routineRunner.Start();
-            RefreshRoutineDisplay();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
     private void RoutineStop_Click(object sender, RoutedEventArgs e)
     {
         _routineRunner.Stop();
@@ -437,9 +819,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// F9: Running → Pause; Paused → Resume; Idle/other → no-op.
-    /// </summary>
     private bool TryToggleStopwatchPauseResume()
     {
         if (_stopwatch.State == SessionState.Running)
@@ -488,9 +867,6 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
-    /// <summary>
-    /// Same path as Prosseguir: only advances when <see cref="RoutineRunState.AwaitingAdvance"/>.
-    /// </summary>
     private bool TryRoutineAdvance()
     {
         if (_routineRunner.State != RoutineRunState.AwaitingAdvance)
@@ -577,14 +953,9 @@ public partial class MainWindow : Window
         RoutineAdvanceButton.IsEnabled = awaiting;
 
         if (_routineRunner.CurrentStep is { } step)
-        {
-            // Índice 1-based na UI
             RoutineStepDisplay.Text = $"Passo {_routineRunner.CurrentStepIndex + 1}: {step.Name}";
-        }
         else
-        {
             RoutineStepDisplay.Text = "Passo: —";
-        }
 
         RoutineRemainingDisplay.Text = ElapsedTime.ToDisplayString(_routineRunner.RemainingInCurrentStep);
         RoutineStateDisplay.Text = $"Estado: {_routineRunner.State}";
@@ -633,21 +1004,112 @@ public partial class MainWindow : Window
 
     // --- ADHD ---
 
-    private void AdhdRefreshWindows_Click(object sender, RoutedEventArgs e) => RefreshAdhdWindowList();
-
-    private void AdhdWindowList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void AdhdAdd_Click(object sender, RoutedEventArgs e)
     {
-        if (AdhdWindowList.SelectedItem is OpenWindowInfo info)
-            AdhdFocusWindowId.Text = info.WindowId;
+        _adhdEditingId = null;
+        AdhdName.Text = string.Empty;
+        AdhdAwaySeconds.Text = "30";
+        _adhdAllowedIds.Clear();
+        RefreshAdhdWindowList();
+        ShowEditor(AdhdListPane, AdhdEditorPane);
     }
+
+    private void AdhdEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+
+        try
+        {
+            var dto = JsonSerializer.Deserialize<AdhdPresetDto>(card.Config.OptionsJson, PresetJsonOptions)
+                ?? throw new InvalidOperationException("OptionsJson de ADHD inválido.");
+            _adhdEditingId = card.Id;
+            AdhdName.Text = card.Name;
+            AdhdAwaySeconds.Text = dto.AwaySeconds.ToString();
+            _adhdAllowedIds.Clear();
+            foreach (var id in ResolveAllowedWindowIds(dto))
+                _adhdAllowedIds.Add(id);
+            RefreshAdhdWindowList();
+            ShowEditor(AdhdListPane, AdhdEditorPane);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void AdhdSave_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var name = AdhdName.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                MessageBox.Show("Informe o nome.", "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!TrySnapshotAdhdJson(out var optionsJson))
+                return;
+
+            await PersistPresetAsync(FeatureType.Adhd, name, optionsJson, _adhdEditingId);
+            ShowList(AdhdListPane, AdhdEditorPane);
+            await RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void AdhdEditorCancel_Click(object sender, RoutedEventArgs e)
+    {
+        ShowList(AdhdListPane, AdhdEditorPane);
+        await RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty);
+    }
+
+    private void AdhdPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        ApplyPresetAndStart(card.Config);
+    }
+
+    private async void AdhdDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardFromSender(sender) is not { } card)
+            return;
+        await DeletePresetAsync(card, FeatureType.Adhd, _adhdCards, AdhdEmpty, "ADHD");
+    }
+
+    private void AdhdAllowedAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var windowId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId;
+        if (string.IsNullOrWhiteSpace(windowId))
+        {
+            MessageBox.Show("Selecione uma janela aberta na lista.", "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (_adhdAllowedIds.Any(id => string.Equals(id, windowId, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        _adhdAllowedIds.Add(windowId);
+    }
+
+    private void AdhdAllowedRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (AdhdAllowedList.SelectedItem is string selected)
+            _adhdAllowedIds.Remove(selected);
+    }
+
+    private void AdhdRefreshWindows_Click(object sender, RoutedEventArgs e) => RefreshAdhdWindowList();
 
     private void RefreshAdhdWindowList()
     {
         try
         {
-            var selectedId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
-                             ?? AdhdFocusWindowId.Text?.Trim();
-
+            var selectedId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId;
             var windows = _openWindowEnumerator.ListOpenWindows();
             _adhdWindows.Clear();
             foreach (var window in windows)
@@ -658,10 +1120,7 @@ public partial class MainWindow : Window
                 var match = _adhdWindows.FirstOrDefault(w =>
                     string.Equals(w.WindowId, selectedId, StringComparison.OrdinalIgnoreCase));
                 if (match is not null)
-                {
                     AdhdWindowList.SelectedItem = match;
-                    AdhdFocusWindowId.Text = match.WindowId;
-                }
             }
         }
         catch (Exception ex)
@@ -681,7 +1140,9 @@ public partial class MainWindow : Window
                 return;
             }
 
-            AdhdFocusWindowId.Text = id;
+            if (!_adhdAllowedIds.Any(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)))
+                _adhdAllowedIds.Add(id);
+
             var match = _adhdWindows.FirstOrDefault(w =>
                 string.Equals(w.WindowId, id, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(w.ProcessName, WindowIdFormatter.GetProcessName(id), StringComparison.OrdinalIgnoreCase));
@@ -694,20 +1155,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AdhdStart_Click(object sender, RoutedEventArgs e) => StartAdhdFromInputs();
-
-    private bool StartAdhdFromInputs()
+    private bool StartAdhdFromAllowedList(IReadOnlyList<string> allowedIds, int awaySeconds)
     {
-        if (!TryParsePositiveInt(AdhdAwaySeconds.Text, "Limite de ausência (s)", out var seconds))
-            return false;
-
-        var windowId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
-                       ?? AdhdFocusWindowId.Text?.Trim()
-                       ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(windowId))
+        if (allowedIds.Count == 0)
         {
             MessageBox.Show(
-                "Selecione uma aplicação/janela na lista (ou atualize e escolha) antes de iniciar.",
+                "Adicione ao menos uma janela permitida antes de iniciar.",
                 "ADHD",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -716,8 +1169,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _adhdSession.Start(windowId, TimeSpan.FromSeconds(seconds));
-            AdhdFocusWindowId.Text = windowId;
+            _adhdSession.Start(allowedIds, TimeSpan.FromSeconds(awaySeconds));
             RefreshAdhdDisplay();
             return true;
         }
@@ -765,99 +1217,43 @@ public partial class MainWindow : Window
         return TimeSpan.FromSeconds(30);
     }
 
-    // --- Presets ---
-    // OptionsJson schemas (System.Text.Json, camelCase):
-    // Countdown: { "hours":0, "minutes":1, "seconds":0 }
-    // Pomodoro:  { "focusMinutes":25, "breakMinutes":5, "autoAdvance":true }
-    // Alarm:     { "time":"07:00", "volume":70 }
-    // Routine:   { "name":"...", "steps":[{"name":"...","minutes":2,"seconds":0}] }
-    // Adhd:      { "awaySeconds":30, "windowId":"process:title" }
+    // --- Persistência / Play ---
 
-    private void PresetFeatureType_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async Task PersistPresetAsync(FeatureType featureType, string name, string optionsJson, Guid? editingId)
     {
-        if (!IsLoaded)
-            return;
-        _ = RefreshPresetListAsync();
-    }
-
-    private void PresetRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshPresetListAsync();
-
-    private async Task RefreshPresetListAsync()
-    {
-        try
+        if (editingId is Guid id)
         {
-            if (!TryGetSelectedPresetFeatureType(out var featureType))
-                return;
-
-            var list = await _configRepository.ListByTypeAsync(featureType);
-            PresetList.ItemsSource = list.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            await _configRepository.UpdateAsync(new SavedConfig(name, featureType, optionsJson, id));
         }
-        catch (Exception ex)
+        else
         {
-            MessageBox.Show(ex.Message, "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private async void PresetSave_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (!TryGetSelectedPresetFeatureType(out var featureType))
-                return;
-
-            var name = PresetName.Text?.Trim() ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                MessageBox.Show("Informe o nome do preset.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (!TrySnapshotOptionsJson(featureType, out var optionsJson))
-                return;
-
             await _configRepository.AddAsync(new SavedConfig(name, featureType, optionsJson));
-            await RefreshPresetListAsync();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private async void PresetDelete_Click(object sender, RoutedEventArgs e)
+    private async Task DeletePresetAsync(
+        PresetCardVm card,
+        FeatureType featureType,
+        ObservableCollection<PresetCardVm> cards,
+        TextBlock emptyLabel,
+        string title)
     {
+        var confirm = MessageBox.Show(
+            $"Excluir \"{card.Name}\"?",
+            title,
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
         try
         {
-            if (PresetList.SelectedItem is not SavedConfig selected)
-            {
-                MessageBox.Show("Selecione um preset na lista.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            await _configRepository.DeleteAsync(selected.Id);
-            await RefreshPresetListAsync();
+            await _configRepository.DeleteAsync(card.Id);
+            await RefreshCardsAsync(featureType, cards, emptyLabel);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private void PresetRun_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (PresetList.SelectedItem is not SavedConfig selected)
-            {
-                MessageBox.Show("Selecione um preset na lista.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            ApplyPresetAndStart(selected);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -873,6 +1269,7 @@ public partial class MainWindow : Window
                 CountdownMinutes.Text = dto.Minutes.ToString();
                 CountdownSeconds.Text = dto.Seconds.ToString();
                 MainTabs.SelectedItem = TabCountdown;
+                ShowList(CountdownListPane, CountdownEditorPane);
                 StartCountdownFromInputs();
                 break;
             }
@@ -882,8 +1279,11 @@ public partial class MainWindow : Window
                     ?? throw new InvalidOperationException("OptionsJson de Pomodoro inválido.");
                 PomodoroFocusMinutes.Text = dto.FocusMinutes.ToString();
                 PomodoroBreakMinutes.Text = dto.BreakMinutes.ToString();
+                PomodoroLongBreakMinutes.Text = (dto.LongBreakMinutes ?? 15).ToString();
+                PomodoroLongBreakEvery.Text = (dto.LongBreakEvery ?? 4).ToString();
                 PomodoroAutoAdvance.IsChecked = dto.AutoAdvance;
                 MainTabs.SelectedItem = TabPomodoro;
+                ShowList(PomodoroListPane, PomodoroEditorPane);
                 StartPomodoroFromInputs();
                 break;
             }
@@ -894,6 +1294,7 @@ public partial class MainWindow : Window
                 AlarmTargetTime.Text = dto.Time;
                 AlarmVolume.Text = dto.Volume.ToString();
                 MainTabs.SelectedItem = TabAlarm;
+                ShowList(AlarmListPane, AlarmEditorPane);
                 ScheduleAlarmFromInputs();
                 break;
             }
@@ -905,6 +1306,7 @@ public partial class MainWindow : Window
                     .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds));
                 ApplyRoutineStepsToUi(dto.Name ?? preset.Name, steps);
                 MainTabs.SelectedItem = TabRoutine;
+                ShowList(RoutineListPane, RoutineEditorPane);
                 LoadRoutineFromUiAndStart();
                 break;
             }
@@ -913,30 +1315,19 @@ public partial class MainWindow : Window
                 var dto = JsonSerializer.Deserialize<AdhdPresetDto>(preset.OptionsJson, PresetJsonOptions)
                     ?? throw new InvalidOperationException("OptionsJson de ADHD inválido.");
                 AdhdAwaySeconds.Text = dto.AwaySeconds.ToString();
-                AdhdFocusWindowId.Text = dto.WindowId ?? string.Empty;
-                RefreshAdhdWindowList();
+                var allowed = ResolveAllowedWindowIds(dto);
+                _adhdAllowedIds.Clear();
+                foreach (var id in allowed)
+                    _adhdAllowedIds.Add(id);
                 MainTabs.SelectedItem = TabAdhd;
-                StartAdhdFromInputs();
+                ShowList(AdhdListPane, AdhdEditorPane);
+                StartAdhdFromAllowedList(allowed, dto.AwaySeconds);
                 break;
             }
             default:
-                MessageBox.Show($"Tipo {preset.FeatureType} não suportado nesta aba.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"Tipo {preset.FeatureType} não suportado.", "HaxelTimer", MessageBoxButton.OK, MessageBoxImage.Warning);
                 break;
         }
-    }
-
-    private bool TrySnapshotOptionsJson(FeatureType featureType, out string optionsJson)
-    {
-        optionsJson = "{}";
-        return featureType switch
-        {
-            FeatureType.Countdown => TrySnapshotCountdownJson(out optionsJson),
-            FeatureType.Pomodoro => TrySnapshotPomodoroJson(out optionsJson),
-            FeatureType.Alarm => TrySnapshotAlarmJson(out optionsJson),
-            FeatureType.Routine => TrySnapshotRoutineJson(out optionsJson),
-            FeatureType.Adhd => TrySnapshotAdhdJson(out optionsJson),
-            _ => FailPreset($"Tipo {featureType} não suportado para salvar.", out optionsJson)
-        };
     }
 
     private bool TrySnapshotCountdownJson(out string optionsJson)
@@ -955,11 +1346,13 @@ public partial class MainWindow : Window
     {
         optionsJson = "{}";
         if (!TryParsePositiveInt(PomodoroFocusMinutes.Text, "Foco (min)", out var focus) ||
-            !TryParsePositiveInt(PomodoroBreakMinutes.Text, "Pausa (min)", out var brk))
+            !TryParsePositiveInt(PomodoroBreakMinutes.Text, "Pausa (min)", out var brk) ||
+            !TryParsePositiveInt(PomodoroLongBreakMinutes.Text, "Pausa longa (min)", out var longBreak) ||
+            !TryParsePositiveInt(PomodoroLongBreakEvery.Text, "A cada N focos", out var every))
             return false;
 
         optionsJson = JsonSerializer.Serialize(
-            new PomodoroPresetDto(focus, brk, PomodoroAutoAdvance.IsChecked == true),
+            new PomodoroPresetDto(focus, brk, PomodoroAutoAdvance.IsChecked == true, longBreak, every),
             PresetJsonOptions);
         return true;
     }
@@ -969,7 +1362,7 @@ public partial class MainWindow : Window
         optionsJson = "{}";
         if (!TimeOnly.TryParse(AlarmTargetTime.Text, out _))
         {
-            MessageBox.Show("Horário do Alarme inválido.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Horário do Alarme inválido.", "Alarme", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
@@ -978,7 +1371,7 @@ public partial class MainWindow : Window
 
         if (volume > 100)
         {
-            MessageBox.Show("Volume deve ser um inteiro entre 0 e 100.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Volume deve ser um inteiro entre 0 e 100.", "Alarme", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
@@ -994,13 +1387,13 @@ public partial class MainWindow : Window
         var name = RoutineName.Text?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(name))
         {
-            MessageBox.Show("Nome da rotina vazio.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Nome da rotina vazio.", "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
         if (_routineSteps.Count == 0)
         {
-            MessageBox.Show("Rotina sem passos.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Rotina sem passos.", "Rotina", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
@@ -1017,46 +1410,35 @@ public partial class MainWindow : Window
         if (!TryParsePositiveInt(AdhdAwaySeconds.Text, "Limite de ausência (s)", out var awaySeconds))
             return false;
 
-        var windowId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
-                       ?? AdhdFocusWindowId.Text?.Trim()
-                       ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(windowId))
+        if (_adhdAllowedIds.Count == 0)
         {
             MessageBox.Show(
-                "Selecione uma aplicação/janela na lista (ou informe o WindowId) antes de salvar.",
-                "Presets",
+                "Adicione ao menos uma janela permitida antes de salvar.",
+                "ADHD",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
             return false;
         }
 
-        optionsJson = JsonSerializer.Serialize(new AdhdPresetDto(awaySeconds, windowId), PresetJsonOptions);
+        optionsJson = JsonSerializer.Serialize(
+            new AdhdPresetDto(awaySeconds, AllowedWindowIds: _adhdAllowedIds.ToList()),
+            PresetJsonOptions);
         return true;
     }
 
-    private static bool FailPreset(string message, out string optionsJson)
+    internal static IReadOnlyList<string> ResolveAllowedWindowIds(AdhdPresetDto dto)
     {
-        optionsJson = "{}";
-        MessageBox.Show(message, "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-        return false;
-    }
+        if (dto.AllowedWindowIds is { Count: > 0 })
+            return dto.AllowedWindowIds
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-    private bool TryGetSelectedPresetFeatureType(out FeatureType featureType)
-    {
-        featureType = FeatureType.Countdown;
-        if (PresetFeatureType.SelectedItem is not ComboBoxItem item || item.Tag is not string tag)
-        {
-            MessageBox.Show("Selecione um tipo de preset.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return false;
-        }
+        if (!string.IsNullOrWhiteSpace(dto.WindowId))
+            return new[] { dto.WindowId.Trim() };
 
-        if (!Enum.TryParse(tag, ignoreCase: true, out featureType))
-        {
-            MessageBox.Show($"Tipo inválido: {tag}", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return false;
-        }
-
-        return true;
+        return Array.Empty<string>();
     }
 
     // --- Parsing ---
@@ -1097,9 +1479,23 @@ public partial class MainWindow : Window
     }
 
     private sealed record CountdownPresetDto(int Hours, int Minutes, int Seconds);
-    private sealed record PomodoroPresetDto(int FocusMinutes, int BreakMinutes, bool AutoAdvance);
+
+    private sealed record PomodoroPresetDto(
+        int FocusMinutes,
+        int BreakMinutes,
+        bool AutoAdvance,
+        int? LongBreakMinutes = null,
+        int? LongBreakEvery = null);
+
     private sealed record AlarmPresetDto(string Time, int Volume);
+
     private sealed record RoutinePresetDto(string Name, List<RoutineStepPresetDto> Steps);
+
     private sealed record RoutineStepPresetDto(string Name, int Minutes, int Seconds);
-    private sealed record AdhdPresetDto(int AwaySeconds, string WindowId);
+
+    /// <summary>V2: allowedWindowIds; V1: windowId (migrated on load).</summary>
+    internal sealed record AdhdPresetDto(
+        int AwaySeconds,
+        string? WindowId = null,
+        List<string>? AllowedWindowIds = null);
 }

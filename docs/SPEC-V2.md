@@ -12,7 +12,7 @@
 
 | Gap | Por quê importa |
 |-----|-----------------|
-| Presets existem na aba global, mas o fluxo mental é “estou na Rotina / Contagem / Alarme e quero N salvos aqui” | Falta **lista embutida + “+”** por tipo, com CRUD e Executar sem saltar de contexto |
+| Aba Presets global + formulário sempre aberto | UX deve ser **igual ao Relógio do Windows**: grid de salvos por aba, Play/Editar/Excluir no card, **+** abre tela de criar; **sem** aba Presets |
 | ADHD aceita **um** processo | Estudo real usa **várias** apps ao mesmo tempo (Obsidian + Edge, VS Code + browser, etc.) |
 | Sem relógio de parede | O produto foi pedido como app de “relógio” |
 | Pomodoro long break só no Core | Usuário não configura pausa longa / a cada N na UI |
@@ -21,50 +21,100 @@
 
 ---
 
-## 1. Listas de presets embutidas (“+” por feature)
+## 1. Navegação por aba estilo Relógio do Windows (grid + tela de criar/editar)
 
 ### 1.1 Problema
 
-Hoje há uma aba **Presets** genérica. O usuário precisa, **em cada modo**, ver a lista dos N itens salvos daquele tipo, criar com **+**, editar, excluir e **Executar** sem reconfigurar campos.
+A aba **Presets** genérica e formulários “sempre abertos” não batem com o Relógio do Windows: em cada modo o usuário espera **ver os salvos em grade**, com play/editar/excluir por card, e um **+** que abre a **tela de criação**.
 
-### 1.2 Solução
+### 1.2 Solução (UX obrigatória)
 
-Em cada aba relevante, um painel **Lista** (lado ou abaixo):
+**Remover a aba `Presets` global.** CRUD vive **somente** dentro de cada aba de feature.
 
-| Aba | FeatureType | O que o “+” / CRUD gerencia |
-|-----|-------------|----------------------------|
-| Contagem | `Countdown` | Duração (+ nome do preset) |
-| Alarme | `Alarm` | Horário + volume |
-| Pomodoro | `Pomodoro` | Foco / pausa / long break / auto |
-| Rotina | `Routine` | Nome + passos (incl. blocos repetíveis quando §4 existir) |
-| ADHD | `Adhd` | Nome + limite + **lista de janelas** (§2) |
-| Cronômetro | `Stopwatch` (opcional V2.1) | Preset só se fizer sentido (ex. meta); **não bloqueia** V2 |
+| Aba (header) | FeatureType | Resumo no card |
+|--------------|-------------|----------------|
+| Contagem (Regressão) | `Countdown` | nome + duração `hh:mm:ss` |
+| Alarme | `Alarm` | nome + horário + volume |
+| Pomodoro | `Pomodoro` | nome + foco/pausa (e long break quando §5) |
+| Rotina | `Routine` | nome + N passos / duração total |
+| ADHD | `Adhd` | nome + limite + qtd. de janelas na allow-list (§2) |
+| Cronômetro | — | **sem** grid de presets nesta V2 (continua tela direta de sessão) |
 
-**UX mínima (todas as abas acima):**
+#### 1.2.1 Vista Lista (default ao abrir a aba)
 
-- `ListBox`/`ListView` dos presets daquele `FeatureType` (nome).
-- Botão **+** → cria a partir dos campos atuais da aba (ou abre formulário inline) → `AddAsync`.
-- **Executar** → carrega OptionsJson nos campos e inicia sessão (como Run atual).
-- **Editar / Salvar** → `UpdateAsync` do item selecionado com snapshot atual.
-- **Excluir** → `DeleteAsync` com confirmação simples.
-- Persistência: mesmo `JsonConfigRepository` / `%LocalAppData%\HaxelTimer\configs.json`.
-- A aba **Presets** global pode permanecer como atalho, mas a **fonte de verdade UX** passa a ser a lista por aba.
+- Layout em **grid** (`WrapPanel` / `UniformGrid` / `ItemsControl` em grade) — **não** lista vertical única estilo ListBox puro.
+- Cada **card** mostra no mínimo:
+  - **Nome** do salvo
+  - **Tempo / resumo** (duração, horário, etc.)
+  - Botões: **Play** (executar), **Editar**, **Excluir**
+- Botão **+** (canto superior da aba) → navega para a **Vista Editor** em modo criar.
+- Estado vazio: mensagem curta + incentivo ao **+** (“Nenhuma contagem salva”).
+- Dados: `IConfigRepository.ListByTypeAsync(FeatureType)` filtrado por aba.
+
+#### 1.2.2 Vista Editor (criar / editar)
+
+- Aberta via **+** (criar, campos default) ou **Editar** (campos preenchidos do `SavedConfig`).
+- Contém o formulário da feature (duração, passos, allow-list ADHD, etc.).
+- Ações: **Salvar** (`AddAsync` ou `UpdateAsync`), **Cancelar** (volta à Vista Lista sem persistir).
+- Em modo editar, Salvar atualiza o mesmo `Id`.
+- Após Salvar com sucesso → volta à Vista Lista e refresca o grid.
+
+#### 1.2.3 Play
+
+- **Play** no card: carrega OptionsJson e **inicia** a sessão imediatamente (contagem/alarme/pomodoro/rotina/ADHD).
+- Pode permanecer na lista ou mostrar um overlay/painel “Em execução” mínimo (KISS: iniciar e, se útil, trocar para um painel Running na mesma aba — documentar escolha na implementação; default = iniciar + opcionalmente destacar card ativo).
+
+#### 1.2.4 Persistência
+
+- Continua `JsonConfigRepository` / `%LocalAppData%\HaxelTimer\configs.json`.
+- Nomes únicos por `FeatureType` (case-insensitive), regra já no Core.
 
 ### 1.3 Critérios de aceite (testáveis)
 
-- **Given** aba Contagem com duração 0:05:00 e nome “Pomodoro curto” **When** + **Then** existe 1 preset `Countdown` com esse nome e OptionsJson da duração; lista da aba mostra o item.
-- **Given** N presets Countdown **When** lista a aba Contagem **Then** só Countdown (sem Alarm/Routine).
-- **Given** preset Alarm “Manhã” **When** Executar **Then** agenda com horário/volume do preset; editar campos depois **não** altera o preset até Salvar.
-- **Given** preset selecionado **When** Excluir confirma **Then** some da lista e do JSON após reload do repositório.
-- **Given** nome duplicado no mesmo tipo (case-insensitive) **When** + **Then** falha com feedback; lista inalterada.
-- **Given** app reinicia **When** abre Contagem/Alarme/Rotina/ADHD **Then** listas recarregam do disco.
-- **Assert** UI não reimplementa unicidade; usa `IConfigRepository`.
+- **Given** aba Contagem **When** abre **Then** mostra Vista Lista em grid (não formulário solto como tela principal).
+- **Given** 0 presets Countdown **When** abre Contagem **Then** empty state visível; grid sem cards.
+- **Given** Vista Lista **When** clica **+** **Then** Vista Editor (criar) com campos editáveis; lista some/oculta.
+- **Given** Editor criar, nome “Foco 25”, duração 25:00 **When** Salvar **Then** `AddAsync` Countdown; volta à Lista; card com nome + `00:25:00` (ou formato documentado).
+- **Given** card na grade **When** Play **Then** sessão inicia com OptionsJson daquele preset (sem mutar o salvo).
+- **Given** card **When** Editar → altera → Salvar **Then** `UpdateAsync`; card na grade reflete novo resumo.
+- **Given** card **When** Excluir (confirma) **Then** `DeleteAsync`; card some; JSON sem o id após reload.
+- **Given** aba Alarme / Pomodoro / Rotina / ADHD **When** mesmos fluxos **Then** idênticos (CRUD + Play), payloads específicos.
+- **Given** app **When** inspeciona tabs **Then** **não existe** aba `Presets`.
+- **Given** N Countdown e M Alarm **When** grade Contagem **Then** só os N Countdown.
+- **Assert** parsing de resumo do card é testável (helper puro OptionsJson → string de resumo).
 
-### 1.4 Contratos
+### 1.4 Contratos / implementação
 
-- Reutilizar: `IConfigRepository`, `SavedConfig`, `FeatureType`, schemas OptionsJson já usados.
-- Opcional: `IPresetListViewModel` / helper `PresetSnapshotter` por tipo (DRY entre aba e Presets global).
-- Novos testes: regressões `PresetList_Countdown_AddExecuteDelete_Persists`, `PresetList_Routine_IsolatedFromAlarm`.
+- Reutilizar: `IConfigRepository`, `SavedConfig`, `FeatureType`, OptionsJson existentes (+ ADHD allow-list §2).
+- Novo helper testável: `PresetSummaryFormatter.Format(SavedConfig) → string` (duração/horário/etc.).
+- UI: por aba, `ListView`/`ItemsControl` + `DataTemplate` de card; troca `Visibility` Lista ↔ Editor (ou `ContentControl`).
+- Remover handlers/UI da aba Presets global.
+- Regressões: `PresetSummary_Countdown_FormatsDuration`, `PresetSummary_Alarm_FormatsTimeAndVolume`, `PresetSummary_Adhd_CountsAllowedWindows`; integração repo já coberta — `Config_SaveAndListByType_ReturnsOnlyThatType` já existe.
+
+#### 1.4.1 `PresetSummaryFormatter.Format` (OptionsJson → resumo do card)
+
+Parsing: `System.Text.Json`, camelCase, case-insensitive. JSON inválido / tipo sem snapshot / campos ausentes → `"—"`.
+
+| FeatureType | Formato | Exemplo |
+|-------------|---------|---------|
+| `Countdown` | `h:mm:ss` se hours>0; senão `mm:ss` | `1:05:00`, `25:00` |
+| `Alarm` | `{time} · vol {volume}` | `07:00 · vol 70` |
+| `Pomodoro` | `{focus}m foco / {break}m pausa` (+ ` / {long}m longa` se `longBreakMinutes` no JSON) | `25m foco / 5m pausa` |
+| `Routine` | `{n} passos` (+ ` · total Xm` se steps tiverem minutes/seconds) | `2 passos · total 3m` |
+| `Adhd` | `allowedWindowIds` → `{awaySeconds}s · {n} apps`; senão `windowId` → `{awaySeconds}s · 1 app` | `30s · 3 apps`, `30s · 1 app` |
+| Outros / inválido | `—` | `—` |
+
+**Critérios de aceite (testáveis)**
+
+- **Given** Countdown `{"hours":0,"minutes":25,"seconds":0}` **When** Format **Then** `"25:00"`.
+- **Given** Countdown `{"hours":1,"minutes":5,"seconds":0}` **When** Format **Then** `"1:05:00"`.
+- **Given** Alarm `{"time":"07:00","volume":70}` **When** Format **Then** `"07:00 · vol 70"`.
+- **Given** Pomodoro `{"focusMinutes":25,"breakMinutes":5}` **When** Format **Then** `"25m foco / 5m pausa"`.
+- **Given** Pomodoro com `longBreakMinutes":15` **When** Format **Then** contém `/ 15m longa`.
+- **Given** Routine com 2 steps (2m + 1m) **When** Format **Then** `"2 passos · total 3m"`.
+- **Given** Adhd `allowedWindowIds` com 3 ids **When** Format **Then** `"30s · 3 apps"`.
+- **Given** Adhd V1 só `windowId` **When** Format **Then** `"30s · 1 app"`.
+- **Given** JSON inválido **When** Format **Then** `"—"`.
 
 ---
 
@@ -251,7 +301,7 @@ F8/F9 fixos; pedido original falava em “configurar pra ir pro próximo via tec
 
 | Marco | Entrega | Depende |
 |-------|----------|---------|
-| **V2-M1** | Listas “+” / CRUD / Executar **por aba** (Contagem, Alarme, Rotina, Pomodoro, ADHD) | — |
+| **V2-M1** | Grid por aba (estilo Relógio) + tela criar/editar + remover aba Presets | — |
 | **V2-M2** | ADHD allow-list (N janelas) + migração OptionsJson + UI lista | V2-M1 (lista presets ADHD) |
 | **V2-M3** | Relógio de parede no header | — (paralelo) |
 | **V2-M4** | Pomodoro long break na UI + preset | V2-M1 |
@@ -276,10 +326,10 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 
 | Marco | Status |
 |-------|--------|
-| V2-M1 Listas “+” por aba | **SPEC pronta** — pendente implementar |
-| V2-M2 ADHD allow-list | **SPEC pronta** — pendente implementar |
+| V2-M1 Grid Relógio por aba (sem Presets) | **Feito** — Lista/Editor por aba; aba Presets removida |
+| V2-M2 ADHD allow-list | **Feito** — `Start(IReadOnlyList)` + OptionsJson `allowedWindowIds` + UI Adicionar/Remover |
 | V2-M3 Relógio | **SPEC pronta** — pendente implementar |
-| V2-M4 Pomodoro UI completa | **SPEC pronta** — pendente implementar |
+| V2-M4 Pomodoro UI completa | **Feito** — LongBreak minutes + Every N no editor Pomodoro |
 | V2-M5 Rotina repetições | **SPEC pronta** — pendente implementar |
 | V2-M6 Áudio volume | **SPEC pronta** — pendente implementar |
 | V2-M7 Fluent + hotkeys config | **SPEC pronta** — pendente implementar |

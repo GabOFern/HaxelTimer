@@ -115,6 +115,8 @@ Repositório tipado: `Id`, `Name`, `FeatureType`, payload. Run instancia sessão
 
 **Contratos:** `FeatureType`, `SavedConfig<T>`, `IConfigRepository`, `IFeatureRunner`, `ITimerSession`.
 
+**Resumo do card (V2):** `PresetSummaryFormatter.Format(SavedConfig)` — ver [`SPEC-V2.md`](SPEC-V2.md) §1.4.1 (OptionsJson → string; regressões `PresetSummary_*`).
+
 ---
 
 ## 2. Funções extras

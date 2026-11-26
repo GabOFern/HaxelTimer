@@ -132,7 +132,7 @@ public sealed class AdhdFocusSessionTests
     {
         var session = CreateSession(new FakeFocusMonitor(), new FakeClock(Start));
 
-        var actNull = () => session.Start(null!, TimeSpan.FromSeconds(1));
+        var actNull = () => session.Start((string)null!, TimeSpan.FromSeconds(1));
         var actEmpty = () => session.Start("  ", TimeSpan.FromSeconds(1));
 
         actNull.Should().Throw<ArgumentException>().WithParameterName("focusWindowId");
@@ -221,6 +221,62 @@ public sealed class AdhdFocusSessionTests
         session.Tick();
 
         session.CurrentAwayDuration.Should().Be(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public void Start_allow_list_accepts_any_allowed_process_as_on_focus()
+    {
+        var clock = new FakeClock(Start);
+        var monitor = new FakeFocusMonitor("Obsidian:Notes");
+        var session = CreateSession(monitor, clock);
+
+        session.Start(new[] { "Obsidian", "msedge" }, TimeSpan.FromSeconds(10));
+        clock.Advance(TimeSpan.FromSeconds(30));
+        session.Tick();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+
+        monitor.FocusedWindowId = "msedge:Docs";
+        session.Tick();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+
+        session.AllowedWindowIds.Should().BeEquivalentTo(new[] { "Obsidian", "msedge" });
+        session.FocusWindowId.Should().Be("Obsidian");
+    }
+
+    [Fact]
+    public void Start_allow_list_counts_away_when_fg_matches_none()
+    {
+        var clock = new FakeClock(Start);
+        var monitor = new FakeFocusMonitor("Discord");
+        var player = new RecordingSoundPlayer();
+        var notifier = new RecordingUserNotifier();
+        var session = new AdhdFocusSession(monitor, clock, player, notifier);
+
+        session.Start(new[] { "Obsidian", "msedge" }, TimeSpan.FromSeconds(5));
+        session.Tick();
+        clock.Advance(TimeSpan.FromSeconds(5));
+        session.Tick();
+
+        player.PlayCalls.Should().ContainSingle();
+        notifier.Notifications.Should().ContainSingle();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.FromSeconds(5));
+
+        monitor.FocusedWindowId = "Obsidian:x";
+        session.Tick();
+        session.CurrentAwayDuration.Should().Be(TimeSpan.Zero);
+    }
+
+    [Fact]
+    public void Start_allow_list_rejects_empty_or_whitespace_only()
+    {
+        var session = CreateSession(new FakeFocusMonitor(), new FakeClock(Start));
+
+        var actEmpty = () => session.Start(Array.Empty<string>(), TimeSpan.FromSeconds(1));
+        var actWhitespace = () => session.Start(new[] { "  ", "" }, TimeSpan.FromSeconds(1));
+
+        actEmpty.Should().Throw<ArgumentException>().WithParameterName("allowedWindowIds");
+        actWhitespace.Should().Throw<ArgumentException>().WithParameterName("allowedWindowIds");
+        session.IsActive.Should().BeFalse();
     }
 
     private static AdhdFocusSession CreateSession(IFocusMonitor monitor, FakeClock clock) =>

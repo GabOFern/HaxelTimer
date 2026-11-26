@@ -57,11 +57,52 @@ public sealed class PresetOptionsRegressionTests
         reloaded.Should().BeEquivalentTo(dto);
     }
 
+    [Fact]
+    public void Preset_AdhdOptionsJson_V2_AllowedWindowIds_RoundTrips()
+    {
+        var json = """{"awaySeconds":30,"allowedWindowIds":["Obsidian","msedge","Code"]}""";
+        var dto = JsonSerializer.Deserialize<AdhdDto>(json, JsonOptions);
+        dto.Should().NotBeNull();
+        dto!.AwaySeconds.Should().Be(30);
+        dto.AllowedWindowIds.Should().BeEquivalentTo("Obsidian", "msedge", "Code");
+        dto.WindowId.Should().BeNull();
+
+        var saved = new SavedConfig("Estudo", FeatureType.Adhd, JsonSerializer.Serialize(dto, JsonOptions));
+        saved.OptionsJson.Should().Contain("allowedWindowIds");
+        PresetSummaryFormatter.Format(saved).Should().Be("30s · 3 apps");
+    }
+
+    [Fact]
+    public void Preset_AdhdOptionsJson_V1_WindowId_MigratesToSingleAllowListSummary()
+    {
+        var json = """{"awaySeconds":30,"windowId":"Obsidian"}""";
+        var dto = JsonSerializer.Deserialize<AdhdDto>(json, JsonOptions);
+        dto.Should().NotBeNull();
+
+        var allowed = ResolveAllowed(dto!);
+        allowed.Should().ContainSingle().Which.Should().Be("Obsidian");
+
+        var saved = new SavedConfig("V1", FeatureType.Adhd, json);
+        PresetSummaryFormatter.Format(saved).Should().Be("30s · 1 app");
+    }
+
+    private static IReadOnlyList<string> ResolveAllowed(AdhdDto dto)
+    {
+        if (dto.AllowedWindowIds is { Count: > 0 })
+            return dto.AllowedWindowIds;
+        if (!string.IsNullOrWhiteSpace(dto.WindowId))
+            return new[] { dto.WindowId };
+        return Array.Empty<string>();
+    }
+
     private sealed record CountdownDto(int Hours, int Minutes, int Seconds);
 
     private sealed record RoutineStepDto(string Name, int Minutes, int Seconds);
 
     private sealed record RoutineDto(string Name, List<RoutineStepDto> Steps);
 
-    private sealed record AdhdDto(int AwaySeconds, string WindowId);
+    private sealed record AdhdDto(
+        int AwaySeconds,
+        string? WindowId = null,
+        List<string>? AllowedWindowIds = null);
 }
