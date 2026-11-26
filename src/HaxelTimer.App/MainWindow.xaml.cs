@@ -970,8 +970,9 @@ public partial class MainWindow : Window
         _hwndSource?.AddHook(WndProc);
         SyncRoutineAdvanceHotkeyRegistration();
 
-        if (MicaHelper.TryApply(helper.Handle))
-            Background = Brushes.Transparent;
+        // Não aplicar Mica com Background=Transparent: no WPF isso vira tela preta
+        // (backdrop DWM não compõe bem com o content host padrão).
+        Background = SystemColors.WindowBrush;
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)

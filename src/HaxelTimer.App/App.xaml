@@ -50,8 +50,13 @@
             </Setter>
         </Style>
 
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        </Style>
+
         <Style TargetType="TabControl">
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0,8,0,0" />
             <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />

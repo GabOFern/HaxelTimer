@@ -12,26 +12,33 @@
         StateChanged="MainWindow_StateChanged"
         Closing="MainWindow_Closing"
         Closed="MainWindow_Closed"
+        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
-    <DockPanel Margin="28">
+    <DockPanel Margin="28"
+               Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
             <TextBlock Text="HaxelTimer"
                        FontSize="28"
-                       FontWeight="SemiBold" />
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
             <TextBlock Text="Relógio e rotinas para o Windows"
                        Margin="0,6,0,0"
                        Opacity="0.7"
-                       FontSize="14" />
+                       FontSize="14"
+                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
             <TextBlock x:Name="WallClockDisplay"
                        Text="00:00:00"
                        FontSize="36"
                        FontWeight="SemiBold"
-                       Margin="0,14,0,0" />
+                       Margin="0,14,0,0"
+                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
             <TextBlock x:Name="WallDateDisplay"
                        Text=""
                        FontSize="14"
                        Opacity="0.7"
-                       Margin="0,4,0,0" />
+                       Margin="0,4,0,0"
+                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
         </StackPanel>
 
         <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged">
