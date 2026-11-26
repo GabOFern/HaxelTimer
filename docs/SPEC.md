@@ -200,7 +200,14 @@ RegressionTests → Core (+ Infrastructure só se o cenário exigir)
 
 ### Persistência
 
-JSON em `%LocalAppData%\HaxelTimer\` com `version` no schema. Defaults se arquivo inválido.
+JSON em `%LocalAppData%\HaxelTimer\configs.json` com campo `version` no schema.
+
+**Critérios testáveis (M2 JSON)**
+
+- **Given** presets salvos via `IConfigRepository` **When** nova instância no mesmo path **Then** listagem/get idênticos (round-trip).
+- **Given** arquivo ausente ou JSON corrompido **When** abrir repositório **Then** inicia vazio, sem exceção.
+- **Given** nome duplicado no mesmo `FeatureType` (case-insensitive) **When** `AddAsync` **Then** falha com `InvalidOperationException` (mesma regra in-memory).
+- Path injetável (ctor); default = `%LocalAppData%\HaxelTimer\configs.json`.
 
 ### UI
 
@@ -243,14 +250,54 @@ Cada marco: SPEC atualizada + unitários + regressões verdes antes do próximo.
 
 ---
 
-## 7. Status de implementação (vivo)
+## 7. Shell WPF — abas de timers (M3)
+
+**Problema**  
+Domínio M1 pronto, mas Contagem/Pomodoro/Alarme na UI ainda eram placeholders; só Cronômetro executava sessão.
+
+**Solução**  
+Cada aba cria/usa a sessão Core correspondente com `SystemClock` + `DispatcherTimer` (Tick ~100 ms). Labels em português; code-behind KISS (sem MVVM). Som via `BeepSoundPlayer` (M4) em Contagem/Pomodoro/Alarme.
+
+### 7.1 Contagem
+
+- Inputs: horas, minutos, segundos (inteiros ≥ 0; duração total > 0).
+- Display: restante `hh:mm:ss` via `ElapsedTime.ToDisplayString`.
+- Botões: Iniciar, Pausar, Retomar, Cancelar → `CountdownSession`.
+- **Given** duração 0:01:05 **When** Iniciar **Then** restante ≈ 00:01:05, `Running`.
+- **Given** `Running` **When** Pausar / Retomar / Cancelar **Then** estados `Paused` / `Running` / `Cancelled`.
+- **Given** sessão `Completed`/`Cancelled` **When** Iniciar de novo **Then** nova sessão com duração dos inputs.
+
+### 7.2 Pomodoro
+
+- Inputs: Focus (min), Break (min), checkbox AutoAdvance; LongBreakMinutes=15, LongBreakEvery=4 (defaults Core).
+- Display: fase atual (Foco/Pausa/Pausa longa) + restante.
+- Botões: Iniciar, Pausar, Retomar, Cancelar; **Confirmar próxima fase** visível só em `WaitingNextPhase`.
+- **Given** Focus=25, Break=5, AutoAdvance **When** Iniciar **Then** fase Foco, restante 25:00.
+- **Given** AutoAdvance=false e fase zera **Then** botão Confirmar visível; clique chama `ConfirmNextPhase`.
+
+### 7.3 Alarme
+
+- Inputs: horário `HH:mm`, volume 0–100.
+- Botões: Agendar, Cancelar, Silenciar → `AlarmSession.Schedule` / `Cancel` / `Silence`.
+- Display: estado + `ScheduledAt` (local).
+- Timer UI chama `Tick()`/`Check()` a cada tick.
+- **Given** horário futuro **When** Agendar **Then** `Running` e `ScheduledAt` preenchido.
+- **Given** `Fired` **When** Silenciar **Then** `Acknowledged`.
+
+### 7.4 Cronômetro
+
+Mantém comportamento existente (Iniciar/Pausar/Retomar/Zerar + display).
+
+---
+
+## 8. Status de implementação (vivo)
 
 | Item | Status |
 |------|--------|
 | M1 Domínio timers (Alarm/Stopwatch/Countdown/Pomodoro) | **Feito** + unitários + regressões |
-| M2 Presets (`IConfigRepository` in-memory) | **Domínio feito**; JSON em Infrastructure pendente |
-| M3 Shell WPF Fluent | **Mínimo** (aba Cronômetro funcional) |
-| M4 Áudio real | Pendente (porta `ISoundPlayer` pronta) |
+| M2 Presets (`IConfigRepository` + JSON) | **Feito** (in-memory + `JsonConfigRepository`) + unitários + regressões |
+| M3 Shell WPF Fluent | **Feito** (Cronômetro + Contagem + Pomodoro + Alarme) |
+| M4 Áudio real | **Feito** (`BeepSoundPlayer` + cues na UI Contagem/Pomodoro/Alarme) |
 | M5 Rotina + cues | **Domínio feito** + testes |
 | M6 ADHD | **Domínio feito** + testes |
 | M7 Hotkeys / polimento | Pendente |

@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\HaxelTimer.Core\HaxelTimer.Core.csproj" />
+    <ProjectReference Include="..\..\src\HaxelTimer.Infrastructure\HaxelTimer.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

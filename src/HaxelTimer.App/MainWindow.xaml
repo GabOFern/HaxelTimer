@@ -39,21 +39,133 @@
                     </StackPanel>
                 </Grid>
             </TabItem>
+
             <TabItem Header="Contagem">
-                <TextBlock Margin="16"
-                           Text="Contagem regressiva — presets na próxima entrega (M2/M3)."
-                           Opacity="0.7" />
+                <Grid Margin="16">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Horas" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="CountdownHours" Width="64" Text="0" TextAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Minutos" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="CountdownMinutes" Width="64" Text="1" TextAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Segundos" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="CountdownSeconds" Width="64" Text="0" TextAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="CountdownDisplay"
+                                   Text="00:01:00"
+                                   FontSize="48"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock x:Name="CountdownStateDisplay"
+                                   Text="Estado: Idle"
+                                   Margin="0,8,0,0"
+                                   Opacity="0.7"
+                                   HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,16,0,0">
+                            <Button Content="Iniciar" Width="100" Margin="4" Click="CountdownStart_Click" />
+                            <Button Content="Pausar" Width="100" Margin="4" Click="CountdownPause_Click" />
+                            <Button Content="Retomar" Width="100" Margin="4" Click="CountdownResume_Click" />
+                            <Button Content="Cancelar" Width="100" Margin="4" Click="CountdownCancel_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
             </TabItem>
+
             <TabItem Header="Pomodoro">
-                <TextBlock Margin="16"
-                           Text="Pomodoro configurável — presets na próxima entrega."
-                           Opacity="0.7" />
+                <Grid Margin="16">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Foco (min)" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="PomodoroFocusMinutes" Width="72" Text="25" TextAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Pausa (min)" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="PomodoroBreakMinutes" Width="72" Text="5" TextAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Margin="8,0" VerticalAlignment="Bottom">
+                                <CheckBox x:Name="PomodoroAutoAdvance"
+                                          Content="Avanço automático"
+                                          IsChecked="True"
+                                          VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="PomodoroPhaseDisplay"
+                                   Text="Fase: Foco"
+                                   FontSize="18"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,4" />
+                        <TextBlock x:Name="PomodoroDisplay"
+                                   Text="00:25:00"
+                                   FontSize="48"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock x:Name="PomodoroStateDisplay"
+                                   Text="Estado: Idle"
+                                   Margin="0,8,0,0"
+                                   Opacity="0.7"
+                                   HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,16,0,0">
+                            <Button Content="Iniciar" Width="100" Margin="4" Click="PomodoroStart_Click" />
+                            <Button Content="Pausar" Width="100" Margin="4" Click="PomodoroPause_Click" />
+                            <Button Content="Retomar" Width="100" Margin="4" Click="PomodoroResume_Click" />
+                            <Button Content="Cancelar" Width="100" Margin="4" Click="PomodoroCancel_Click" />
+                        </StackPanel>
+                        <Button x:Name="PomodoroConfirmNextButton"
+                                Content="Confirmar próxima fase"
+                                Width="200"
+                                Margin="0,8,0,0"
+                                HorizontalAlignment="Center"
+                                Visibility="Collapsed"
+                                Click="PomodoroConfirmNext_Click" />
+                    </StackPanel>
+                </Grid>
             </TabItem>
+
             <TabItem Header="Alarme">
-                <TextBlock Margin="16"
-                           Text="Alarmes salvos — em breve."
-                           Opacity="0.7" />
+                <Grid Margin="16">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Horário (HH:mm)" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="AlarmTargetTime" Width="96" Text="07:00" TextAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Margin="8,0">
+                                <TextBlock Text="Volume (0–100)" Opacity="0.7" FontSize="12" />
+                                <TextBox x:Name="AlarmVolume" Width="72" Text="70" TextAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="AlarmStateDisplay"
+                                   Text="Estado: Idle"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock x:Name="AlarmScheduledDisplay"
+                                   Text="Agendado: —"
+                                   Margin="0,8,0,0"
+                                   Opacity="0.7"
+                                   HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,16,0,0">
+                            <Button Content="Agendar" Width="100" Margin="4" Click="AlarmSchedule_Click" />
+                            <Button Content="Cancelar" Width="100" Margin="4" Click="AlarmCancel_Click" />
+                            <Button Content="Silenciar" Width="100" Margin="4" Click="AlarmSilence_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
             </TabItem>
+
             <TabItem Header="Rotina">
                 <TextBlock Margin="16"
                            Text="Rotinas sequenciais com sinais sonoros — domínio em construção."
