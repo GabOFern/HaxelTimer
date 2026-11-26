@@ -363,4 +363,4 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 | V2-M4 Pomodoro UI completa | **Feito** — LongBreak minutes + Every N no editor Pomodoro |
 | V2-M5 Rotina repetições | **Feito** — `RoutineExpansion.Expand` + OptionsJson `repeat` + UI Repetições |
 | V2-M6 Áudio volume | **Feito** — `MediaSoundPlayer` + `SoundVolume`/`WavToneGenerator`; App/DI; `Alarm_VolumeZero_DoesNotPlayAudible` |
-| V2-M7 Fluent + hotkeys config | **Feito** — hotkeys config + Fluent styles/`PresetCard` + Mica + `Assets/app.ico` (janela/bandeja) |
+| V2-M7 Fluent + hotkeys config | **Feito** — hotkeys + Fluent styles/`PresetCard` + ícone; **Mica removido** (Transparent no WPF = tela preta) |
