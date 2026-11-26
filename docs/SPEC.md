@@ -325,8 +325,10 @@ Mantém comportamento existente (Iniciar/Pausar/Retomar/Zerar + display).
 | M4 Áudio real | **Feito** (`BeepSoundPlayer` + cues na UI Contagem/Pomodoro/Alarme) |
 | M5 Rotina + cues | **Feito** (domínio + testes + UI aba Rotina §9.1) |
 | M6 ADHD | **Feito** (domínio + Win32FocusMonitor + ActionUserNotifier + UI aba ADHD §9.2) |
-| M5/M6 Presets UI | **Feito mínimo** (aba Presets §9.3 — Countdown/Pomodoro/Alarm/Routine via OptionsJson) |
-| M7 Hotkeys / polimento | **Parcial** (F8 = Prosseguir / Routine Advance §9.1; resto pendente) |
+| M5/M6 Presets UI | **Feito** (aba Presets §9.3 — Countdown/Pomodoro/Alarm/Routine/Adhd via OptionsJson §10.3) |
+| M7 Hotkeys / polimento | **Feito** (tray §10.1; balloon ADHD §10.2; presets ADHD §10.3; F8/F9 §10.4) |
+| Presets ADHD (`FeatureType.Adhd`) | **Feito** (Salvar/Run/Delete + OptionsJson `{ awaySeconds, windowId }` + regressão round-trip §10.3) |
+| Hotkey F9 (Cronômetro) | **Feito** (PreviewKeyDown: Running↔Paused; hint na aba Cronômetro §10.4) |
 
 **Política Rotina (último passo):** ao zerar o último passo, estado = `AwaitingAdvance`; `Advance()` confirma e vai para `Completed` (mesmo fluxo de “Prosseguir”).
 
@@ -403,9 +405,10 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 
 - Nova aba ou seção **"Presets"**.
 - Listagem filtrada por `FeatureType` (dropdown): nome do preset.
-- Ações: **Salvar** snapshot atual simples de Countdown / Pomodoro / Alarm / Routine como `OptionsJson`; **Run**; **Delete**.
+- Ações: **Salvar** snapshot atual simples de Countdown / Pomodoro / Alarm / Routine / **Adhd** como `OptionsJson`; **Run**; **Delete**.
 - KISS: pelo menos **Countdown + Pomodoro + Alarm** com round-trip via `JsonConfigRepository` no `DefaultFilePath`.
 - Preset de **Routine** pode armazenar os passos em JSON (lista de nome + duração).
+- Preset de **Adhd**: ver §10.3 (`awaySeconds` + `windowId`).
 
 **Critérios de aceite**
 
@@ -417,3 +420,88 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 - **Given** `FeatureType=Routine` com passos na lista da Rotina UI **When** Salvar **Then** `OptionsJson` contém os passos; Run reconstrói a lista/execução (pode ser mínimo; não bloqueia o round-trip Countdown/Pomodoro/Alarm).
 - **Given** nome duplicado no mesmo `FeatureType` (case-insensitive) **When** Salvar **Then** falha com feedback; lista inalterada.
 - **Assert** UI usa `IConfigRepository` / `JsonConfigRepository`; sem duplicar regras de unicidade/validação fora do Core/Infra.
+
+---
+
+## 10. M7 Polimento
+
+**Problema**  
+App ainda falta polimento de desktop: bandeja do sistema, notificação ADHD não bloqueante, presets ADHD na aba Presets e atalhos de teclado adicionais no nível da janela.
+
+**Solução**  
+KISS: `NotifyIcon` sempre presente enquanto o app roda; minimizar esconde para a bandeja; abertura via tray restaura. Notificação ADHD via tray balloon / não-modal através de `IUserNotifier` (sem `MessageBox` bloqueante). Presets `FeatureType.Adhd` com `OptionsJson` tipado. Hotkeys de janela: F8 já documentado (§9.1); F9 pausa/retoma Cronômetro.
+
+### 10.1 System tray — **status: feito**
+
+**Comportamento (KISS)**
+
+- `NotifyIcon` (WinForms + `UseWindowsForms`) **sempre presente** enquanto o app estiver em execução; Text `HaxelTimer`; ícone `SystemIcons.Application` (ou `.ico` se houver).
+- **Minimizar** → `Hide()` + balloon `"HaxelTimer na bandeja"` (processo continua).
+- **X (fechar)** → fecha o app normalmente; `Closing` dispose do `NotifyIcon`.
+- Duplo clique no ícone → Abrir (`Show` + `Activate` + `WindowState.Normal`).
+- Menu: **Abrir**, **Sair** (`Application.Current.Shutdown`).
+
+**Critérios de aceite**
+
+- [x] **Given** app em execução **When** observa bandeja **Then** ícone `NotifyIcon` está presente.
+- [x] **Given** janela visível **When** Minimizar **Then** janela some; processo continua; balloon “na bandeja”.
+- [x] **Given** janela oculta **When** duplo clique / menu Abrir **Then** janela restaurada e ativa.
+- [x] **Given** app em execução **When** menu → Sair **Then** processo encerra; `NotifyIcon` disposed.
+- [x] **Given** janela visível **When** fecha via X **Then** app encerra (não fica só na bandeja).
+- **Assert** WinForms tray não é unitado; Core/regressões existentes permanecem verdes.
+
+### 10.2 Notificação ADHD não bloqueante — **status: feito**
+
+**Problema**  
+Alerta ADHD via `MessageBox` bloqueia a UI.
+
+**Solução**  
+Balloon tip no `NotifyIcon` via `ActionUserNotifier` (callback na App). Atualiza `AdhdLastNotifyDisplay`. Domínio: um alerta por episódio.
+
+**Critérios de aceite**
+
+- [x] **Given** ADHD ativo e ausência > limite **When** alerta **Then** balloon não-modal + texto em `AdhdLastNotifyDisplay` (sem `MessageBox`).
+- [x] **Given** mesmo episódio já alertado **When** ticks fora do alvo **Then** sem novo alerta.
+- [x] **Given** recupera foco e perde de novo além do limite **When** novo episódio **Then** novo alerta permitido.
+- **Assert** Core só usa `IUserNotifier`; App troca o sink para balloon.
+
+### 10.3 Presets ADHD — **status: feito**
+
+**Comportamento**
+
+- Na aba **Presets**, `FeatureType.Adhd` disponível no dropdown como os demais tipos.
+- `OptionsJson` do preset ADHD: `{ "awaySeconds": 30, "windowId": "process:title" }` (ex.: `awaySeconds` = limite; `windowId` = alvo no formato documentado).
+- Ações **Salvar** / **Run** / **Delete** iguais aos outros tipos (§9.3).
+- **Salvar:** snapshot de `AdhdAwaySeconds` + `WindowId` da lista (ou texto `AdhdFocusWindowId`).
+- **Run:** aplica `awaySeconds`, atualiza lista de janelas, tenta selecionar `windowId`, inicia ADHD e troca para `TabAdhd`.
+
+**Critérios de aceite**
+
+- **Given** `FeatureType=Adhd`, limite e janela/alvo válidos na UI ADHD **When** Salvar com nome único **Then** preset aparece na lista; `OptionsJson` contém `awaySeconds` e `windowId`.
+- **Given** preset Adhd salvo **When** nova instância do repositório no mesmo path **Then** listagem inclui o preset (round-trip).
+- **Given** preset Adhd na lista **When** Run **Then** sessão ADHD inicia com `awaySeconds` e `windowId` do snapshot (sem mutar o preset).
+- **Given** preset Adhd na lista **When** Delete **Then** some da listagem e do arquivo após persistir.
+- **Given** nome duplicado no mesmo `FeatureType.Adhd` (case-insensitive) **When** Salvar **Then** falha com feedback; lista inalterada.
+- **Assert** UI usa `IConfigRepository` / `JsonConfigRepository`; validação de payload alinhada ao domínio ADHD.
+
+### 10.4 Hotkeys extras (nível da janela) — **status: F8+F9 feito**
+
+**Comportamento (KISS — documentado)**
+
+| Tecla | Ação |
+|-------|------|
+| **F8** | Prosseguir Rotina (`Advance`) — já §9.1 |
+| **F9** | Pause/Resume **Cronômetro** (toggle) |
+
+- Escopo: hotkeys **de janela** (`PreviewKeyDown` / `KeyDown` com app em foco). Global opcional fica fora deste critério mínimo.
+- **F9:** se Cronômetro `Running` → Pausar; se `Paused` → Retomar; demais estados → no-op seguro.
+- Hint sutil na aba Cronômetro: "F9 pausar/retomar cronômetro".
+- F5 “start/resume active-ish” **não** entra neste marco (KISS: só F8 + F9 documentados aqui).
+
+**Critérios de aceite**
+
+- **Given** Cronômetro `Running` e janela focada **When** F9 **Then** sessão vai para `Paused` (mesmo efeito do botão Pausar).
+- **Given** Cronômetro `Paused` e janela focada **When** F9 **Then** sessão volta a `Running` (mesmo efeito do botão Retomar).
+- **Given** Cronômetro `Idle` (ou estado sem pause/resume) **When** F9 **Then** no-op; não lança erro na UI.
+- **Given** `AwaitingAdvance` na Rotina **When** F8 **Then** Prosseguir (`Advance`) — regressão/comportamento §9.1 permanece.
+- **Assert** hotkeys F8/F9 só agem com a janela do app em foco (nível janela).

@@ -8,6 +8,8 @@
         MinWidth="720"
         Focusable="True"
         PreviewKeyDown="MainWindow_PreviewKeyDown"
+        StateChanged="MainWindow_StateChanged"
+        Closing="MainWindow_Closing"
         Closed="MainWindow_Closed"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
@@ -39,6 +41,11 @@
                             <Button Content="Retomar" Width="100" Margin="4" Click="StopwatchResume_Click" />
                             <Button Content="Zerar" Width="100" Margin="4" Click="StopwatchReset_Click" />
                         </StackPanel>
+                        <TextBlock Text="F9 pausar/retomar cronômetro"
+                                   Margin="0,12,0,0"
+                                   Opacity="0.55"
+                                   FontSize="12"
+                                   HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -318,6 +325,7 @@
                                     <ComboBoxItem Content="Pomodoro" Tag="Pomodoro" />
                                     <ComboBoxItem Content="Alarm" Tag="Alarm" />
                                     <ComboBoxItem Content="Routine" Tag="Routine" />
+                                    <ComboBoxItem Content="Adhd" Tag="Adhd" />
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel>

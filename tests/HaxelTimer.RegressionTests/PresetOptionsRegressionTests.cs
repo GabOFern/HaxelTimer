@@ -40,9 +40,28 @@ public sealed class PresetOptionsRegressionTests
         reloaded.Should().BeEquivalentTo(dto);
     }
 
+    [Fact]
+    public void Preset_AdhdOptionsJson_RoundTripsAwaySecondsAndWindowId()
+    {
+        var json = """{"awaySeconds":30,"windowId":"process:title"}""";
+        var dto = JsonSerializer.Deserialize<AdhdDto>(json, JsonOptions);
+        dto.Should().NotBeNull();
+        dto!.AwaySeconds.Should().Be(30);
+        dto.WindowId.Should().Be("process:title");
+
+        var saved = new SavedConfig("Foco Notepad", FeatureType.Adhd, JsonSerializer.Serialize(dto, JsonOptions));
+        saved.OptionsJson.Should().Contain("awaySeconds");
+        saved.OptionsJson.Should().Contain("windowId");
+
+        var reloaded = JsonSerializer.Deserialize<AdhdDto>(saved.OptionsJson, JsonOptions);
+        reloaded.Should().BeEquivalentTo(dto);
+    }
+
     private sealed record CountdownDto(int Hours, int Minutes, int Seconds);
 
     private sealed record RoutineStepDto(string Name, int Minutes, int Seconds);
 
     private sealed record RoutineDto(string Name, List<RoutineStepDto> Steps);
+
+    private sealed record AdhdDto(int AwaySeconds, string WindowId);
 }

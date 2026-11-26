@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -17,6 +18,9 @@ using HaxelTimer.Core.Timers;
 using HaxelTimer.Infrastructure.Audio;
 using HaxelTimer.Infrastructure.Focus;
 using HaxelTimer.Infrastructure.Persistence;
+using WinForms = System.Windows.Forms;
+using MessageBox = System.Windows.MessageBox;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace HaxelTimer.App;
 
@@ -52,6 +56,7 @@ public partial class MainWindow : Window
     private string _adhdLastNotification = "—";
     private HwndSource? _hwndSource;
     private bool _routineAdvanceHotkeyRegistered;
+    private WinForms.NotifyIcon? _trayIcon;
 
     private static readonly SoundCue CompletionCue =
         new(SoundCueKind.Completion, DurationMilliseconds: 350);
@@ -71,6 +76,7 @@ public partial class MainWindow : Window
             _soundPlayer,
             new ActionUserNotifier(OnAdhdNotify));
 
+        InitializeTrayIcon();
         RoutineStepsList.ItemsSource = _routineSteps;
         AdhdWindowList.ItemsSource = _adhdWindows;
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -79,6 +85,56 @@ public partial class MainWindow : Window
         RefreshAllDisplays();
         RefreshAdhdWindowList();
         _ = RefreshPresetListAsync();
+    }
+
+    // --- System tray ---
+
+    private void InitializeTrayIcon()
+    {
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("Abrir", image: null, onClick: (_, _) => Dispatcher.Invoke(RestoreFromTray));
+        menu.Items.Add("Sair", image: null, onClick: (_, _) => Dispatcher.Invoke(ShutdownApp));
+
+        _trayIcon = new WinForms.NotifyIcon
+        {
+            Text = "HaxelTimer",
+            Icon = System.Drawing.SystemIcons.Application,
+            Visible = true,
+            ContextMenuStrip = menu
+        };
+        _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private static void ShutdownApp() => System.Windows.Application.Current.Shutdown();
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState != WindowState.Minimized)
+            return;
+
+        Hide();
+        _trayIcon?.ShowBalloonTip(
+            2500,
+            "HaxelTimer",
+            "HaxelTimer na bandeja",
+            WinForms.ToolTipIcon.Info);
+    }
+
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_trayIcon is null)
+            return;
+
+        _trayIcon.Visible = false;
+        _trayIcon.Dispose();
+        _trayIcon = null;
     }
 
     private void OnUiTick()
@@ -367,11 +423,40 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.F8)
+        if (e.Key == Key.F8)
+        {
+            if (TryRoutineAdvance())
+                e.Handled = true;
             return;
+        }
 
-        if (TryRoutineAdvance())
-            e.Handled = true;
+        if (e.Key == Key.F9)
+        {
+            if (TryToggleStopwatchPauseResume())
+                e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// F9: Running → Pause; Paused → Resume; Idle/other → no-op.
+    /// </summary>
+    private bool TryToggleStopwatchPauseResume()
+    {
+        if (_stopwatch.State == SessionState.Running)
+        {
+            _stopwatch.Pause();
+            RefreshStopwatchDisplay();
+            return true;
+        }
+
+        if (_stopwatch.State == SessionState.Paused)
+        {
+            _stopwatch.Resume();
+            RefreshStopwatchDisplay();
+            return true;
+        }
+
+        return false;
     }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
@@ -609,18 +694,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AdhdStart_Click(object sender, RoutedEventArgs e)
+    private void AdhdStart_Click(object sender, RoutedEventArgs e) => StartAdhdFromInputs();
+
+    private bool StartAdhdFromInputs()
     {
         if (!TryParsePositiveInt(AdhdAwaySeconds.Text, "Limite de ausência (s)", out var seconds))
-            return;
+            return false;
 
         var windowId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
                        ?? AdhdFocusWindowId.Text?.Trim()
                        ?? string.Empty;
         if (string.IsNullOrWhiteSpace(windowId))
         {
-            MessageBox.Show("Selecione uma aplicação/janela na lista (ou atualize e escolha) antes de iniciar.", "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            MessageBox.Show(
+                "Selecione uma aplicação/janela na lista (ou atualize e escolha) antes de iniciar.",
+                "ADHD",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return false;
         }
 
         try
@@ -628,10 +719,12 @@ public partial class MainWindow : Window
             _adhdSession.Start(windowId, TimeSpan.FromSeconds(seconds));
             AdhdFocusWindowId.Text = windowId;
             RefreshAdhdDisplay();
+            return true;
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "ADHD", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
     }
 
@@ -648,7 +741,11 @@ public partial class MainWindow : Window
         {
             _adhdLastNotification = text;
             AdhdLastNotifyDisplay.Text = $"Última notificação: {text}";
-            MessageBox.Show(text, "ADHD — volte ao foco", MessageBoxButton.OK, MessageBoxImage.Information);
+            _trayIcon?.ShowBalloonTip(
+                4000,
+                "ADHD — volte ao foco",
+                text,
+                WinForms.ToolTipIcon.Info);
         });
     }
 
@@ -674,6 +771,7 @@ public partial class MainWindow : Window
     // Pomodoro:  { "focusMinutes":25, "breakMinutes":5, "autoAdvance":true }
     // Alarm:     { "time":"07:00", "volume":70 }
     // Routine:   { "name":"...", "steps":[{"name":"...","minutes":2,"seconds":0}] }
+    // Adhd:      { "awaySeconds":30, "windowId":"process:title" }
 
     private void PresetFeatureType_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -810,6 +908,17 @@ public partial class MainWindow : Window
                 LoadRoutineFromUiAndStart();
                 break;
             }
+            case FeatureType.Adhd:
+            {
+                var dto = JsonSerializer.Deserialize<AdhdPresetDto>(preset.OptionsJson, PresetJsonOptions)
+                    ?? throw new InvalidOperationException("OptionsJson de ADHD inválido.");
+                AdhdAwaySeconds.Text = dto.AwaySeconds.ToString();
+                AdhdFocusWindowId.Text = dto.WindowId ?? string.Empty;
+                RefreshAdhdWindowList();
+                MainTabs.SelectedItem = TabAdhd;
+                StartAdhdFromInputs();
+                break;
+            }
             default:
                 MessageBox.Show($"Tipo {preset.FeatureType} não suportado nesta aba.", "Presets", MessageBoxButton.OK, MessageBoxImage.Warning);
                 break;
@@ -825,6 +934,7 @@ public partial class MainWindow : Window
             FeatureType.Pomodoro => TrySnapshotPomodoroJson(out optionsJson),
             FeatureType.Alarm => TrySnapshotAlarmJson(out optionsJson),
             FeatureType.Routine => TrySnapshotRoutineJson(out optionsJson),
+            FeatureType.Adhd => TrySnapshotAdhdJson(out optionsJson),
             _ => FailPreset($"Tipo {featureType} não suportado para salvar.", out optionsJson)
         };
     }
@@ -901,6 +1011,29 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private bool TrySnapshotAdhdJson(out string optionsJson)
+    {
+        optionsJson = "{}";
+        if (!TryParsePositiveInt(AdhdAwaySeconds.Text, "Limite de ausência (s)", out var awaySeconds))
+            return false;
+
+        var windowId = (AdhdWindowList.SelectedItem as OpenWindowInfo)?.WindowId
+                       ?? AdhdFocusWindowId.Text?.Trim()
+                       ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(windowId))
+        {
+            MessageBox.Show(
+                "Selecione uma aplicação/janela na lista (ou informe o WindowId) antes de salvar.",
+                "Presets",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return false;
+        }
+
+        optionsJson = JsonSerializer.Serialize(new AdhdPresetDto(awaySeconds, windowId), PresetJsonOptions);
+        return true;
+    }
+
     private static bool FailPreset(string message, out string optionsJson)
     {
         optionsJson = "{}";
@@ -968,4 +1101,5 @@ public partial class MainWindow : Window
     private sealed record AlarmPresetDto(string Time, int Volume);
     private sealed record RoutinePresetDto(string Name, List<RoutineStepPresetDto> Steps);
     private sealed record RoutineStepPresetDto(string Name, int Minutes, int Seconds);
+    private sealed record AdhdPresetDto(int AwaySeconds, string WindowId);
 }
