@@ -22,6 +22,16 @@
                        Margin="0,4,0,0"
                        Opacity="0.7"
                        FontSize="14" />
+            <TextBlock x:Name="WallClockDisplay"
+                       Text="00:00:00"
+                       FontSize="36"
+                       FontWeight="SemiBold"
+                       Margin="0,12,0,0" />
+            <TextBlock x:Name="WallDateDisplay"
+                       Text=""
+                       FontSize="14"
+                       Opacity="0.7"
+                       Margin="0,2,0,0" />
         </StackPanel>
 
         <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged">
@@ -42,7 +52,8 @@
                             <Button Content="Retomar" Width="100" Margin="4" Click="StopwatchResume_Click" />
                             <Button Content="Zerar" Width="100" Margin="4" Click="StopwatchReset_Click" />
                         </StackPanel>
-                        <TextBlock Text="F9 pausar/retomar cronômetro"
+                        <TextBlock x:Name="StopwatchHotkeyHint"
+                                   Text="F9 pausar/retomar cronômetro"
                                    Margin="0,12,0,0"
                                    Opacity="0.55"
                                    FontSize="12"
@@ -321,7 +332,12 @@
                                             Visibility="Collapsed"
                                             Click="RoutineAdvance_Click" />
                                 </StackPanel>
-                                <TextBlock Text="Atalho: F8 = Prosseguir" Margin="0,8,0,0" Opacity="0.7" FontSize="12" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="RoutineHotkeyHint"
+                                           Text="Atalho: F8 = Prosseguir"
+                                           Margin="0,8,0,0"
+                                           Opacity="0.7"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center" />
                             </StackPanel>
                         </Border>
                         <TextBlock x:Name="RoutineEmpty"
@@ -373,6 +389,10 @@
                                 <StackPanel Margin="0,0,8,0">
                                     <TextBlock Text="Seg" Opacity="0.7" FontSize="12" />
                                     <TextBox x:Name="RoutineStepSeconds" Width="56" Text="0" TextAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Repetições" Opacity="0.7" FontSize="12" />
+                                    <TextBox x:Name="RoutineStepRepeat" Width="56" Text="1" TextAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -475,6 +495,32 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- Ajustes (hotkeys) -->
+            <TabItem x:Name="TabSettings" Header="Ajustes">
+                <Grid Margin="16">
+                    <StackPanel MaxWidth="420" HorizontalAlignment="Left">
+                        <TextBlock Text="Atalhos" FontSize="18" Margin="0,0,0,16" />
+                        <StackPanel Margin="0,0,0,12">
+                            <TextBlock Text="Prosseguir rotina" Opacity="0.7" FontSize="12" />
+                            <TextBox x:Name="SettingsAdvanceKey" Width="120" HorizontalAlignment="Left" Text="F8" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,16">
+                            <TextBlock Text="Pausar/retomar cronômetro" Opacity="0.7" FontSize="12" />
+                            <TextBox x:Name="SettingsStopwatchKey" Width="120" HorizontalAlignment="Left" Text="F9" />
+                        </StackPanel>
+                        <TextBlock Text="Use nomes de tecla WPF (ex.: F7, F8, F12)."
+                                   Opacity="0.55"
+                                   FontSize="12"
+                                   Margin="0,0,0,12"
+                                   TextWrapping="Wrap" />
+                        <Button Content="Salvar"
+                                Width="100"
+                                HorizontalAlignment="Left"
+                                Click="SettingsSaveHotkeys_Click" />
+                    </StackPanel>
                 </Grid>
             </TabItem>
         </TabControl>

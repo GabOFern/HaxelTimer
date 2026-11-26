@@ -31,4 +31,31 @@ public sealed class AudioRegressionTests
         act.Should().NotThrow();
         player.Stop();
     }
+
+    [Fact]
+    public void Alarm_VolumeZero_DoesNotPlayAudible()
+    {
+        var playCount = 0;
+        var player = new MediaSoundPlayer(_ => playCount++, () => { });
+
+        player.Play(new SoundCue(SoundCueKind.Alarm, Volume: 0, DurationMilliseconds: 50));
+        player.Stop();
+
+        playCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void MediaSoundPlayer_VolumeHalfVsFull_EmitsDistinctAmplitudes()
+    {
+        var buffers = new List<byte[]>();
+        var player = new MediaSoundPlayer(wav => buffers.Add(wav), () => { });
+
+        player.Play(new SoundCue(SoundCueKind.Alarm, Volume: 50, DurationMilliseconds: 40));
+        player.Play(new SoundCue(SoundCueKind.Alarm, Volume: 100, DurationMilliseconds: 40));
+        player.Stop();
+
+        buffers.Should().HaveCount(2);
+        WavToneGenerator.MaxAbsoluteSample(buffers[1])
+            .Should().BeGreaterThan(WavToneGenerator.MaxAbsoluteSample(buffers[0]));
+    }
 }

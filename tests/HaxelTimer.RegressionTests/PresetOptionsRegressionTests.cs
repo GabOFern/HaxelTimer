@@ -41,6 +41,23 @@ public sealed class PresetOptionsRegressionTests
     }
 
     [Fact]
+    public void Preset_RoutineOptionsJson_RoundTripsRepeat()
+    {
+        var json = """{"name":"Circuito","steps":[{"name":"Work","minutes":2,"seconds":0,"repeat":3},{"name":"Rest","minutes":1,"seconds":0}]}""";
+        var dto = JsonSerializer.Deserialize<RoutineDto>(json, JsonOptions);
+        dto.Should().NotBeNull();
+        dto!.Steps[0].Repeat.Should().Be(3);
+        dto.Steps[1].Repeat.Should().BeNull();
+
+        var saved = new SavedConfig("Circuito", FeatureType.Routine, JsonSerializer.Serialize(dto, JsonOptions));
+        saved.OptionsJson.Should().Contain("\"repeat\":3");
+        PresetSummaryFormatter.Format(saved).Should().Be("4 passos · total 7m");
+
+        var reloaded = JsonSerializer.Deserialize<RoutineDto>(saved.OptionsJson, JsonOptions);
+        reloaded!.Steps[0].Repeat.Should().Be(3);
+    }
+
+    [Fact]
     public void Preset_AdhdOptionsJson_RoundTripsAwaySecondsAndWindowId()
     {
         var json = """{"awaySeconds":30,"windowId":"process:title"}""";
@@ -97,7 +114,7 @@ public sealed class PresetOptionsRegressionTests
 
     private sealed record CountdownDto(int Hours, int Minutes, int Seconds);
 
-    private sealed record RoutineStepDto(string Name, int Minutes, int Seconds);
+    private sealed record RoutineStepDto(string Name, int Minutes, int Seconds, int? Repeat = null);
 
     private sealed record RoutineDto(string Name, List<RoutineStepDto> Steps);
 

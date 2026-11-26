@@ -53,6 +53,15 @@ public sealed class PresetSummaryFormatterTests
     }
 
     [Fact]
+    public void Format_Routine_CountsStepsAfterRepeatExpansion()
+    {
+        var config = new SavedConfig("Treino×3", FeatureType.Routine,
+            """{"name":"Treino","steps":[{"name":"Work","minutes":2,"seconds":0,"repeat":3}]}""");
+
+        PresetSummaryFormatter.Format(config).Should().Be("3 passos · total 6m");
+    }
+
+    [Fact]
     public void Format_Adhd_CountsAllowedWindows()
     {
         var config = new SavedConfig("Estudo", FeatureType.Adhd,

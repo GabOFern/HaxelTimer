@@ -6,6 +6,8 @@ Aplicação desktop Windows em C# no estilo de um programa padrão do Windows at
 
 **Backlog / próximo ciclo:** ver [`SPEC-V2.md`](SPEC-V2.md) (listas “+” por aba, ADHD com N janelas, relógio, repetições na rotina, etc.).
 
+**V2-M5 Rotina repetições:** campo `repeat` opcional por passo no OptionsJson; expansão via `RoutineExpansion.Expand` antes do `RoutineRunner.Load` — critérios em [`SPEC-V2.md`](SPEC-V2.md) §4.
+
 ---
 
 ## 0. Visão e problema
@@ -285,7 +287,7 @@ Cada marco: SPEC atualizada + unitários + regressões verdes antes do próximo.
 Domínio M1 pronto, mas Contagem/Pomodoro/Alarme na UI ainda eram placeholders; só Cronômetro executava sessão.
 
 **Solução**  
-Cada aba cria/usa a sessão Core correspondente com `SystemClock` + `DispatcherTimer` (Tick ~100 ms). Labels em português; code-behind KISS (sem MVVM). Som via `BeepSoundPlayer` (M4) em Contagem/Pomodoro/Alarme.
+Cada aba cria/usa a sessão Core correspondente com `SystemClock` + `DispatcherTimer` (Tick ~100 ms). Labels em português; code-behind KISS (sem MVVM). Som via `MediaSoundPlayer` (V2-M6 volume-aware) em Contagem/Pomodoro/Alarme.
 
 ### 7.1 Contagem
 
@@ -326,7 +328,7 @@ Mantém comportamento existente (Iniciar/Pausar/Retomar/Zerar + display).
 | M1 Domínio timers (Alarm/Stopwatch/Countdown/Pomodoro) | **Feito** + unitários + regressões |
 | M2 Presets (`IConfigRepository` + JSON) | **Feito** (in-memory + `JsonConfigRepository`) + unitários + regressões |
 | M3 Shell WPF Fluent | **Feito** (Cronômetro + Contagem + Pomodoro + Alarme) |
-| M4 Áudio real | **Feito** (`BeepSoundPlayer` + cues na UI Contagem/Pomodoro/Alarme) |
+| M4 Áudio real | **Feito** (`MediaSoundPlayer` volume-aware; `BeepSoundPlayer` fallback; cues Contagem/Pomodoro/Alarme/Rotina) |
 | M5 Rotina + cues | **Feito** (domínio + testes + UI aba Rotina §9.1) |
 | M6 ADHD | **Feito** (domínio + Win32FocusMonitor + ActionUserNotifier + UI aba ADHD §9.2) |
 | M5/M6 Presets UI | **Feito** (aba Presets §9.3 — Countdown/Pomodoro/Alarm/Routine/Adhd via OptionsJson §10.3) |
@@ -344,7 +346,7 @@ Mantém comportamento existente (Iniciar/Pausar/Retomar/Zerar + display).
 Domínio de Rotina (M5) e ADHD (M6) está pronto e testado, mas o shell ainda não expõe execução/edição na UI; presets salvos também não têm superfície mínima para listar/salvar/rodar/apagar a partir das abas.
 
 **Solução**  
-Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sessão ADHD e `IConfigRepository`/`JsonConfigRepository`, sem regras de negócio na UI. Som via `BeepSoundPlayer`; alertas ADHD via `IUserNotifier` + som.
+Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sessão ADHD e `IConfigRepository`/`JsonConfigRepository`, sem regras de negócio na UI. Som via `MediaSoundPlayer`; alertas ADHD via `IUserNotifier` + som.
 
 ### 9.1 Rotina UI
 
@@ -354,11 +356,11 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 - Botões: **Start**, **Stop**, **Prosseguir**.
 - **Prosseguir** habilitado **somente** quando o estado for `AwaitingAdvance`.
 - Display: nome/índice do passo atual, tempo restante, estado da sessão.
-- Orquestra `RoutineRunner` + `BeepSoundPlayer` (cues NearEnd / início de passo conforme §2.2–2.3).
-- **Hotkey M7 (F8 = Prosseguir):** default fixo `F8` (configurável depois = KISS). Mesmo `Advance()` do botão Prosseguir; só age quando `RoutineRunner.State == AwaitingAdvance`.
-  - **Janela:** `PreviewKeyDown` / `KeyDown` com app em foco.
-  - **Global (opcional M7):** `RegisterHotKey` F8 enquanto rotina está `RunningStep` ou `AwaitingAdvance`; `UnregisterHotKey` em Stop / `Completed` / fechar janela — permite Prosseguir sem foco no HaxelTimer. Só dispara `Advance()` se `AwaitingAdvance`.
-  - Hint na aba Rotina: "Atalho: F8 = Prosseguir".
+- Orquestra `RoutineRunner` + `MediaSoundPlayer` (cues NearEnd / início de passo conforme §2.2–2.3).
+- **Hotkey M7 (Prosseguir):** default `F8`, configurável via `HotkeySettings` / aba Ajustes ([`SPEC-V2.md`](SPEC-V2.md) §8). Mesmo `Advance()` do botão Prosseguir; só age quando `RoutineRunner.State == AwaitingAdvance`.
+  - **Janela:** `PreviewKeyDown` / `KeyDown` com app em foco (tecla = `RoutineAdvanceKey`).
+  - **Global:** `RegisterHotKey` com VK da tecla configurada enquanto rotina está `RunningStep` ou `AwaitingAdvance`; `UnregisterHotKey` em Stop / `Completed` / fechar janela.
+  - Hint na aba Rotina reflete a tecla atual.
 
 **Critérios de aceite**
 
@@ -372,7 +374,7 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 - **Given** `AwaitingAdvance` **When** F8 (janela focada ou hotkey global registrada) **Then** mesmo efeito que Prosseguir (`Advance()`).
 - **Given** estado ≠ `AwaitingAdvance` **When** F8 **Then** nenhum `Advance()` (no-op; não lança erro na UI).
 - **Given** rotina `RunningStep`/`AwaitingAdvance` **When** hotkey global ativa **Then** F8 pode Prosseguir sem foco no app; **When** Stop/`Completed`/fechar **Then** hotkey desregistrada.
-- **Assert** ticks/cues usam `RoutineRunner` + `BeepSoundPlayer` (sem lógica de tempo na UI).
+- **Assert** ticks/cues usam `RoutineRunner` + `MediaSoundPlayer` (sem lógica de tempo na UI).
 - **Assert** contrato domínio: `Advance()` só válido em `AwaitingAdvance` (unit/regressão existentes; Win32 não unitado).
 
 ### 9.2 ADHD UI
@@ -488,24 +490,25 @@ Balloon tip no `NotifyIcon` via `ActionUserNotifier` (callback na App). Atualiza
 - **Given** nome duplicado no mesmo `FeatureType.Adhd` (case-insensitive) **When** Salvar **Then** falha com feedback; lista inalterada.
 - **Assert** UI usa `IConfigRepository` / `JsonConfigRepository`; validação de payload alinhada ao domínio ADHD.
 
-### 10.4 Hotkeys extras (nível da janela) — **status: F8+F9 feito**
+### 10.4 Hotkeys extras (nível da janela) — **status: F8+F9 + config V2 §8**
 
 **Comportamento (KISS — documentado)**
 
-| Tecla | Ação |
-|-------|------|
-| **F8** | Prosseguir Rotina (`Advance`) — já §9.1 |
-| **F9** | Pause/Resume **Cronômetro** (toggle) |
+| Ação (default) | Config |
+|----------------|--------|
+| Prosseguir Rotina (`Advance`) — default **F8** | `HotkeySettings.RoutineAdvanceKey` |
+| Pause/Resume **Cronômetro** — default **F9** | `HotkeySettings.StopwatchToggleKey` |
 
-- Escopo: hotkeys **de janela** (`PreviewKeyDown` / `KeyDown` com app em foco). Global opcional fica fora deste critério mínimo.
-- **F9:** se Cronômetro `Running` → Pausar; se `Paused` → Retomar; demais estados → no-op seguro.
-- Hint sutil na aba Cronômetro: "F9 pausar/retomar cronômetro".
-- F5 “start/resume active-ish” **não** entra neste marco (KISS: só F8 + F9 documentados aqui).
+- Persistência: `%LocalAppData%\HaxelTimer\hotkeys.json` via `JsonHotkeySettingsStore` (defaults se ausente/corrupto).
+- Escopo janela: `PreviewKeyDown` com teclas parseadas das settings. Global Advance: `RegisterHotKey` + `VirtualKeyMap` (F1–F12).
+- Stopwatch: se `Running` → Pausar; se `Paused` → Retomar; demais → no-op.
+- Hints nas abas refletem as teclas configuradas. UI: aba **Ajustes**.
 
 **Critérios de aceite**
 
-- **Given** Cronômetro `Running` e janela focada **When** F9 **Then** sessão vai para `Paused` (mesmo efeito do botão Pausar).
-- **Given** Cronômetro `Paused` e janela focada **When** F9 **Then** sessão volta a `Running` (mesmo efeito do botão Retomar).
-- **Given** Cronômetro `Idle` (ou estado sem pause/resume) **When** F9 **Then** no-op; não lança erro na UI.
-- **Given** `AwaitingAdvance` na Rotina **When** F8 **Then** Prosseguir (`Advance`) — regressão/comportamento §9.1 permanece.
-- **Assert** hotkeys F8/F9 só agem com a janela do app em foco (nível janela).
+- **Given** Cronômetro `Running` e janela focada **When** tecla Stopwatch configurada **Then** sessão vai para `Paused`.
+- **Given** Cronômetro `Paused` e janela focada **When** tecla Stopwatch **Then** sessão volta a `Running`.
+- **Given** Cronômetro `Idle` **When** tecla Stopwatch **Then** no-op.
+- **Given** `AwaitingAdvance` **When** tecla Advance configurada **Then** Prosseguir (`Advance`).
+- **Given** settings remapeadas e salvas **When** restart / reload store **Then** valores persistem (`HotkeySettings_PersistRoundTrip`).
+- Detalhes adicionais: [`SPEC-V2.md`](SPEC-V2.md) §8.

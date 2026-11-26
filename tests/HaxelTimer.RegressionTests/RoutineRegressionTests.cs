@@ -95,6 +95,45 @@ public sealed class RoutineRegressionTests
     }
 
     /// <summary>
+    /// SPEC-V2 §4 / V2-M5: expand repeat before Load so runner sees a flat step list.
+    /// </summary>
+    [Fact]
+    public void Routine_RepeatCount_ExpandsBeforeRun()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var runner = new RoutineRunner(clock);
+
+        var expanded = RoutineExpansion.Expand(
+        [
+            ("Work", TimeSpan.FromSeconds(2), 3),
+            ("Rest", TimeSpan.FromSeconds(1), 1)
+        ]);
+
+        expanded.Should().HaveCount(4);
+        runner.Load(new RoutineDefinition("Circuit×3", expanded));
+        runner.Start();
+
+        runner.CurrentStepIndex.Should().Be(0);
+        runner.CurrentStep!.Name.Should().Be("Work");
+
+        for (var i = 0; i < 2; i++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(2));
+            runner.Tick();
+            runner.State.Should().Be(RoutineRunState.AwaitingAdvance);
+            runner.Advance();
+            runner.CurrentStepIndex.Should().Be(i + 1);
+            runner.CurrentStep!.Name.Should().Be("Work");
+        }
+
+        clock.Advance(TimeSpan.FromSeconds(2));
+        runner.Tick();
+        runner.Advance();
+        runner.CurrentStepIndex.Should().Be(3);
+        runner.CurrentStep!.Name.Should().Be("Rest");
+    }
+
+    /// <summary>
     /// Hotkey F8 / Prosseguir UI contract: Advance() is only valid in AwaitingAdvance
     /// (Win32 RegisterHotKey / PreviewKeyDown map to the same Advance() path).
     /// </summary>

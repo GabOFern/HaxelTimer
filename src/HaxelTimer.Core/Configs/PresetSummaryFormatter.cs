@@ -78,8 +78,16 @@ public static class PresetSummaryFormatter
         if (dto?.Steps is null)
             return EmDash;
 
-        var n = dto.Steps.Count;
-        var totalSeconds = dto.Steps.Sum(s => s.Minutes * 60 + s.Seconds);
+        // Count after expansion (SPEC-V2 §4): each step contributes EffectiveRepeat copies.
+        var n = 0;
+        var totalSeconds = 0;
+        foreach (var s in dto.Steps)
+        {
+            var repeat = s.Repeat is int r && r >= 1 ? r : 1;
+            n += repeat;
+            totalSeconds += (s.Minutes * 60 + s.Seconds) * repeat;
+        }
+
         if (totalSeconds <= 0)
             return $"{n} passos";
 
@@ -115,7 +123,7 @@ public static class PresetSummaryFormatter
         int BreakMinutes,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? LongBreakMinutes = null);
 
-    private sealed record RoutineStepOptions(int Minutes, int Seconds);
+    private sealed record RoutineStepOptions(int Minutes, int Seconds, int? Repeat = null);
 
     private sealed record RoutineOptions(List<RoutineStepOptions>? Steps);
 

@@ -16,7 +16,7 @@ public sealed class BeepSoundPlayer : ISoundPlayer
     public void Play(SoundCue cue)
     {
         ArgumentNullException.ThrowIfNull(cue);
-        if (cue.Volume <= 0)
+        if (SoundVolume.IsSilent(cue.Volume))
             return;
 
         var frequency = BeepFrequency.FromCue(cue);

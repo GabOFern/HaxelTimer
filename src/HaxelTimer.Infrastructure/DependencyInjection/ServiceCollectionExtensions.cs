@@ -25,12 +25,20 @@ public static class ServiceCollectionExtensions
             : configFilePath;
 
         services.AddSingleton<IConfigRepository>(_ => new JsonConfigRepository(path));
-        services.AddSingleton<ISoundPlayer, BeepSoundPlayer>();
 
         if (OperatingSystem.IsWindows())
+        {
+            AddWindowsAudio(services);
             AddWindowsFocusMonitor(services);
+        }
 
         return services;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void AddWindowsAudio(IServiceCollection services)
+    {
+        services.AddSingleton<ISoundPlayer, MediaSoundPlayer>();
     }
 
     [SupportedOSPlatform("windows")]

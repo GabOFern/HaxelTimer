@@ -14,4 +14,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="HaxelTimer.Core.UnitTests" />
+    <InternalsVisibleTo Include="HaxelTimer.RegressionTests" />
+  </ItemGroup>
+
 </Project>

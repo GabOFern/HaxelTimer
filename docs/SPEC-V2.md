@@ -183,14 +183,16 @@ O app foi pedido como “relógio”; falta mostrar a hora atual.
 
 ### 3.2 Solução
 
-- Aba ou header sempre visível: hora local `HH:mm:ss` (e data opcional).
-- Atualização via `DispatcherTimer` + `IClock`/`SystemClock` (testável com fake se extrair formatador).
+- Header sempre visível: hora local `HH:mm:ss` (e data opcional `dd/MM/yyyy`).
+- Atualização via `DispatcherTimer` + `IClock`/`SystemClock`.
+- Formatador puro testável: `WallClockFormatter.Format(DateTimeOffset) => "HH:mm:ss"`; `FormatDate` → `dd/MM/yyyy`.
 
 ### 3.3 Critérios
 
 - **Given** `IClock` em 14:30:00 **When** refresh **Then** display mostra 14:30:00 (formato documentado).
 - **Given** avança 1s no clock **When** tick UI **Then** display atualiza.
 - Não substitui cronômetro/alarme; é só leitura de parede.
+- Regressão: `WallClock_FormatsLocalTime_HHmmss`.
 
 ---
 
@@ -200,20 +202,36 @@ O app foi pedido como “relógio”; falta mostrar a hora atual.
 
 “2 min exercício + 1 min descanso × 3, depois descanso longo” exige 7 passos manuais.
 
-### 4.2 Solução
+### 4.2 Solução (MVP KISS — V2-M5)
 
-- Novo tipo de item na definição: `RoutineBlock` = lista de passos + `RepeatCount` (≥ 1).
-- Expansão na carga/`Start`: o runner recebe sequência **já expandida** (KISS) **ou** interpreta blocos sem expandir (preferir expansão em `RoutineDefinitionFactory` para não complicar `RoutineRunner`).
-- UI: ao adicionar, opção “Repetir N vezes” para o passo atual ou para um grupo selecionado (MVP: repetir o **último passo adicionado** N vezes **ou** marcar um grupo; escolher **uma** e documentar).
+- UI editor: campo **Repetições** (default `1`) ao adicionar passo. `RoutineStepItem` guarda `Repeat`; Display mostra `Name — mm:ss ×N` se `Repeat > 1`.
+- **Não** expandir na ObservableCollection do editor: persistir o passo lógico com `repeat`.
+- Antes de `RoutineRunner.Load` / Start: expandir via `RoutineExpansion.Expand` → lista plana de `RoutineStep` (runner **inalterado**).
+- OptionsJson mantém `steps[]`; cada step pode ter `"repeat": N` opcional (default `1` se ausente):
 
-**MVP recomendado (KISS):** ao adicionar passo, campo **Repetições** (default 1). Se N=3, inserem-se 3 cópias sequenciais na definição expandida ao salvar/iniciar.
+```json
+{
+  "name": "Treino",
+  "steps": [
+    { "name": "Work", "minutes": 2, "seconds": 0, "repeat": 3 },
+    { "name": "Rest", "minutes": 1, "seconds": 0 }
+  ]
+}
+```
 
-### 4.3 Critérios
+- Salvar da UI: serializa com campo `repeat`.
+- `PresetSummaryFormatter` (Routine): conta passos e total **após expansão** (ex.: 1 step com `repeat:3` → `"3 passos · total …"`).
 
-- **Given** passo “Work” 2min com repetições 3 **When** Start **Then** runner executa 3× Work (índices 0..2) antes do próximo passo distinto.
-- **Given** repetições ≤ 0 **When** adicionar **Then** rejeita.
-- **Given** preset salvo com repetições **When** reload + Executar **Then** mesma sequência expandida.
-- Regressão: `Routine_RepeatCount_ExpandsBeforeRun`.
+### 4.3 Critérios (testáveis)
+
+- **Given** passo “Work” 2min com `repeat=3` **When** `RoutineExpansion.Expand` **Then** 3× `RoutineStep("Work", 2min)` sequenciais.
+- **Given** `repeat < 1` **When** Expand **Then** rejeita (`ArgumentOutOfRangeException`).
+- **Given** passo “Work” 2min com repetições 3 **When** Load+Start no runner (lista expandida) **Then** índices 0..2 são Work antes do próximo passo distinto.
+- **Given** UI Repetições ≤ 0 **When** Adicionar passo **Then** rejeita.
+- **Given** OptionsJson com `"repeat":3` **When** reload + Play **Then** mesma sequência expandida.
+- **Given** OptionsJson sem `repeat` **When** Expand/Format **Then** trata como `1` (compat).
+- **Given** 1 step 2min `repeat:3` **When** `PresetSummaryFormatter.Format` **Then** `"3 passos · total 6m"`.
+- Unitários: `RoutineExpansionTests`. Regressão: `Routine_RepeatCount_ExpandsBeforeRun`.
 
 ---
 
@@ -245,15 +263,18 @@ O app foi pedido como “relógio”; falta mostrar a hora atual.
 
 ### 6.2 Solução (incremental)
 
-1. Player baseado em **MediaPlayer** / wav embutido ou SystemSounds, respeitando `SoundCue.Volume` (0–100 → 0.0–1.0).
-2. Manter `ISoundPlayer`; trocar implementação (`BeepSoundPlayer` → `MediaSoundPlayer` ou estratégia).
-3. Volume do alarme e cues de rotina usam o mesmo contrato.
+1. `SoundVolume.Normalize(0–100)` → amplitude `0.0–1.0`; `Volume <= 0` → silêncio (skip).
+2. `MediaSoundPlayer` (Windows): gera WAV PCM em memória (senoide na freq. de `BeepFrequency`, amplitude = volume) e toca via WinMM `PlaySound(SND_MEMORY)` — sem NuGet, volume real, pitch de rotina preservado.
+3. Manter `ISoundPlayer`; DI/App usam `MediaSoundPlayer`. `BeepSoundPlayer` permanece como fallback (também faz skip em volume 0; `Console.Beep` ignora amplitude).
+4. Volume do alarme e cues de rotina usam o mesmo contrato `SoundCue.Volume`.
 
 ### 6.3 Critérios
 
-- **Given** volume 0 **When** Play **Then** não emite áudio audível (skip ou volume 0).
-- **Given** volume 100 vs 50 **When** Play **Then** player recebe amplitudes distintas (assert no fake/adapter).
-- Regressão: `Alarm_VolumeZero_DoesNotPlayAudible` (já próximo do existente; estender para Media).
+- **Given** volume 0 **When** `MediaSoundPlayer.Play` **Then** não emite áudio (skip; sem `PlaySound`).
+- **Given** volume 100 vs 50 **When** `WavToneGenerator` **Then** pico de amostra |amp100| > |amp50| (amplitudes distintas).
+- **Given** cues NearEnd/StartSequence **When** `BeepFrequency.FromCue` **Then** pitch relativo inalterado (regressões Beep_* verdes).
+- Unitários: `SoundVolume`, `WavToneGenerator`, skip volume 0.
+- Regressão: `Alarm_VolumeZero_DoesNotPlayAudible`.
 
 ---
 
@@ -277,23 +298,29 @@ UI WPF genérica, longe de app inbox Windows 11.
 
 ---
 
-## 8. Hotkeys configuráveis
+## 8. Hotkeys configuráveis — **status: feito (parcial V2-M7)**
 
 ### 8.1 Problema
 
 F8/F9 fixos; pedido original falava em “configurar pra ir pro próximo via tecla”.
 
-### 8.2 Solução
+### 8.2 Solução (MVP KISS)
 
-- `HotkeySettings` persistido (JSON ao lado de configs ou no mesmo arquivo versionado).
-- MVP: mapear ações `RoutineAdvance`, `StopwatchTogglePause` para teclas escolhidas (UI simples: TextBox “F8” / captura de tecla).
-- Defaults = F8 / F9 atuais.
+- `HotkeySettings` record (`RoutineAdvanceKey`, `StopwatchToggleKey`; defaults `"F8"` / `"F9"`).
+- `JsonHotkeySettingsStore` em `%LocalAppData%\HaxelTimer\hotkeys.json` (load defaults se ausente/corrupto).
+- UI: aba **Ajustes** com TextBox + Salvar → persiste JSON e re-registra hotkey global de Advance.
+- `PreviewKeyDown` e `RegisterHotKey` usam teclas parseadas das settings (`Enum.TryParse<Key>` + `VirtualKeyMap.FromWpfKey` para F1–F12).
+- Hints nas abas Cronômetro/Rotina refletem as teclas configuradas.
+- Fora deste MVP: Fluent/Mica/ícone custom (pendente no restante de V2-M7).
 
 ### 8.3 Critérios
 
-- **Given** Advance remapeado para F7 **When** AwaitingAdvance e F7 **Then** Advance; F8 não avança.
-- Persistência sobrevive restart.
-- Regressão de serialização de settings.
+- **Given** arquivo `hotkeys.json` ausente ou JSON inválido **When** `Load` **Then** retorna defaults F8/F9 sem lançar.
+- **Given** settings salvos com Advance=`F7`, Stopwatch=`F10` **When** novo store no mesmo path **Then** `Load` devolve exatamente esses valores (round-trip).
+- **Given** Advance remapeado para F7 **When** AwaitingAdvance e F7 **Then** Advance; F8 não avança (contrato UI / PreviewKeyDown).
+- Persistência sobrevive restart do app.
+- Regressão nomeada: `HotkeySettings_PersistRoundTrip`.
+- Hints Cronômetro/Rotina exibem as teclas atuais após Salvar.
 
 ---
 
@@ -328,8 +355,8 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 |-------|--------|
 | V2-M1 Grid Relógio por aba (sem Presets) | **Feito** — Lista/Editor por aba; aba Presets removida |
 | V2-M2 ADHD allow-list | **Feito** — `Start(IReadOnlyList)` + OptionsJson `allowedWindowIds` + UI Adicionar/Remover |
-| V2-M3 Relógio | **SPEC pronta** — pendente implementar |
+| V2-M3 Relógio | **Feito** — header `WallClockDisplay` + `WallClockFormatter` + regressão `WallClock_FormatsLocalTime_HHmmss` |
 | V2-M4 Pomodoro UI completa | **Feito** — LongBreak minutes + Every N no editor Pomodoro |
-| V2-M5 Rotina repetições | **SPEC pronta** — pendente implementar |
-| V2-M6 Áudio volume | **SPEC pronta** — pendente implementar |
-| V2-M7 Fluent + hotkeys config | **SPEC pronta** — pendente implementar |
+| V2-M5 Rotina repetições | **Feito** — `RoutineExpansion.Expand` + OptionsJson `repeat` + UI Repetições |
+| V2-M6 Áudio volume | **Feito** — `MediaSoundPlayer` + `SoundVolume`/`WavToneGenerator`; App/DI; `Alarm_VolumeZero_DoesNotPlayAudible` |
+| V2-M7 Fluent + hotkeys config | **Feito (parcial)** — hotkeys config feito; Fluent/ícone pendente |

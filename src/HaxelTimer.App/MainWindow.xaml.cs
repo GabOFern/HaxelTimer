@@ -8,11 +8,13 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using HaxelTimer.App.Hotkeys;
 using HaxelTimer.App.Presets;
 using HaxelTimer.Core.Audio;
 using HaxelTimer.Core.Common;
 using HaxelTimer.Core.Configs;
 using HaxelTimer.Core.Focus;
+using HaxelTimer.Core.Hotkeys;
 using HaxelTimer.Core.Routines;
 using HaxelTimer.Core.Time;
 using HaxelTimer.Core.Timers;
@@ -28,7 +30,6 @@ namespace HaxelTimer.App;
 public partial class MainWindow : Window
 {
     private const int RoutineAdvanceHotkeyId = 0x4838; // 'H8'
-    private const int VkF8 = 0x77;
     private const int ModNoRepeat = 0x4000;
     private const int WmHotkey = 0x0312;
 
@@ -41,8 +42,13 @@ public partial class MainWindow : Window
     };
 
     private readonly SystemClock _clock = new();
-    private readonly ISoundPlayer _soundPlayer = new BeepSoundPlayer();
+    private readonly ISoundPlayer _soundPlayer = new MediaSoundPlayer();
     private readonly IConfigRepository _configRepository = new JsonConfigRepository(JsonConfigRepository.DefaultFilePath);
+    private readonly JsonHotkeySettingsStore _hotkeySettingsStore =
+        new(JsonHotkeySettingsStore.DefaultFilePath);
+    private HotkeySettings _hotkeySettings = HotkeySettings.Defaults;
+    private Key _routineAdvanceKey = Key.F8;
+    private Key _stopwatchToggleKey = Key.F9;
     private readonly StopwatchSession _stopwatch;
     private readonly RoutineRunner _routineRunner;
     private readonly Win32FocusMonitor _focusMonitor = new();
@@ -100,6 +106,8 @@ public partial class MainWindow : Window
         AlarmCards.ItemsSource = _alarmCards;
         RoutineCards.ItemsSource = _routineCards;
         AdhdCards.ItemsSource = _adhdCards;
+
+        ApplyHotkeySettings(_hotkeySettingsStore.Load());
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => OnUiTick();
@@ -171,12 +179,20 @@ public partial class MainWindow : Window
 
     private void RefreshAllDisplays()
     {
+        RefreshWallClockDisplay();
         RefreshStopwatchDisplay();
         RefreshCountdownDisplay();
         RefreshPomodoroDisplay();
         RefreshAlarmDisplay();
         RefreshRoutineDisplay();
         RefreshAdhdDisplay();
+    }
+
+    private void RefreshWallClockDisplay()
+    {
+        var now = _clock.LocalNow;
+        WallClockDisplay.Text = WallClockFormatter.Format(now);
+        WallDateDisplay.Text = WallClockFormatter.FormatDate(now);
     }
 
     private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -698,6 +714,7 @@ public partial class MainWindow : Window
         RoutineStepName.Text = "Aquecimento";
         RoutineStepMinutes.Text = "1";
         RoutineStepSeconds.Text = "0";
+        RoutineStepRepeat.Text = "1";
         ShowEditor(RoutineListPane, RoutineEditorPane);
     }
 
@@ -712,7 +729,7 @@ public partial class MainWindow : Window
                 ?? throw new InvalidOperationException("OptionsJson de Rotina inválido.");
             _routineEditingId = card.Id;
             var steps = (dto.Steps ?? [])
-                .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds));
+                .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds, RoutineExpansion.EffectiveRepeat(s.Repeat)));
             ApplyRoutineStepsToUi(dto.Name ?? card.Name, steps);
             ShowEditor(RoutineListPane, RoutineEditorPane);
         }
@@ -776,7 +793,8 @@ public partial class MainWindow : Window
         }
 
         if (!TryParseNonNegativeInt(RoutineStepMinutes.Text, "Minutos do passo", out var minutes) ||
-            !TryParseNonNegativeInt(RoutineStepSeconds.Text, "Segundos do passo", out var seconds))
+            !TryParseNonNegativeInt(RoutineStepSeconds.Text, "Segundos do passo", out var seconds) ||
+            !TryParsePositiveInt(RoutineStepRepeat.Text, "Repetições", out var repeat))
             return;
 
         var duration = TimeSpan.FromMinutes(minutes) + TimeSpan.FromSeconds(seconds);
@@ -786,7 +804,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _routineSteps.Add(new RoutineStepItem(name, minutes, seconds));
+        _routineSteps.Add(new RoutineStepItem(name, minutes, seconds, repeat));
     }
 
     private void RoutineRemoveStep_Click(object sender, RoutedEventArgs e)
@@ -805,19 +823,104 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F8)
+        if (e.Key == _routineAdvanceKey)
         {
             if (TryRoutineAdvance())
                 e.Handled = true;
             return;
         }
 
-        if (e.Key == Key.F9)
+        if (e.Key == _stopwatchToggleKey)
         {
             if (TryToggleStopwatchPauseResume())
                 e.Handled = true;
         }
     }
+
+    private void SettingsSaveHotkeys_Click(object sender, RoutedEventArgs e)
+    {
+        var advanceText = SettingsAdvanceKey.Text?.Trim() ?? string.Empty;
+        var stopwatchText = SettingsStopwatchKey.Text?.Trim() ?? string.Empty;
+
+        if (!TryParseHotkey(advanceText, out var advanceKey))
+        {
+            MessageBox.Show(
+                $"Tecla de Prosseguir inválida: '{advanceText}'. Use ex.: F8.",
+                "Ajustes",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!TryParseHotkey(stopwatchText, out var stopwatchKey))
+        {
+            MessageBox.Show(
+                $"Tecla de Cronômetro inválida: '{stopwatchText}'. Use ex.: F9.",
+                "Ajustes",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (advanceKey == stopwatchKey)
+        {
+            MessageBox.Show(
+                "As duas ações precisam de teclas diferentes.",
+                "Ajustes",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (VirtualKeyMap.FromWpfKey(advanceKey) is null)
+        {
+            MessageBox.Show(
+                "Prosseguir global exige uma tecla F1–F12.",
+                "Ajustes",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        var settings = new HotkeySettings(advanceKey.ToString(), stopwatchKey.ToString());
+        try
+        {
+            _hotkeySettingsStore.Save(settings);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(ex.Message, "Ajustes", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        ApplyHotkeySettings(settings);
+        // Force re-register global Advance with the new VK while a routine is active.
+        UnregisterRoutineAdvanceHotkey();
+        SyncRoutineAdvanceHotkeyRegistration();
+    }
+
+    private void ApplyHotkeySettings(HotkeySettings settings)
+    {
+        _hotkeySettings = settings;
+
+        if (!TryParseHotkey(settings.RoutineAdvanceKey, out _routineAdvanceKey))
+            _routineAdvanceKey = Key.F8;
+        if (!TryParseHotkey(settings.StopwatchToggleKey, out _stopwatchToggleKey))
+            _stopwatchToggleKey = Key.F9;
+
+        SettingsAdvanceKey.Text = _routineAdvanceKey.ToString();
+        SettingsStopwatchKey.Text = _stopwatchToggleKey.ToString();
+        UpdateHotkeyHints();
+    }
+
+    private void UpdateHotkeyHints()
+    {
+        StopwatchHotkeyHint.Text = $"{_stopwatchToggleKey} pausar/retomar cronômetro";
+        RoutineHotkeyHint.Text = $"Atalho: {_routineAdvanceKey} = Prosseguir";
+    }
+
+    private static bool TryParseHotkey(string text, out Key key) =>
+        Enum.TryParse(text, ignoreCase: true, out key) && key != Key.None;
 
     private bool TryToggleStopwatchPauseResume()
     {
@@ -903,10 +1006,12 @@ public partial class MainWindow : Window
 
         try
         {
-            var steps = _routineSteps
-                .Select(s => new RoutineStep(s.Name, TimeSpan.FromMinutes(s.Minutes) + TimeSpan.FromSeconds(s.Seconds)))
-                .ToList();
-            definition = new RoutineDefinition(name, steps);
+            var expanded = RoutineExpansion.Expand(
+                _routineSteps.Select(s => (
+                    s.Name,
+                    TimeSpan.FromMinutes(s.Minutes) + TimeSpan.FromSeconds(s.Seconds),
+                    s.Repeat)));
+            definition = new RoutineDefinition(name, expanded);
             return true;
         }
         catch (Exception ex)
@@ -980,7 +1085,11 @@ public partial class MainWindow : Window
         if (hwnd == IntPtr.Zero)
             return;
 
-        if (RegisterHotKey(hwnd, RoutineAdvanceHotkeyId, ModNoRepeat, VkF8))
+        var vk = VirtualKeyMap.FromWpfKey(_routineAdvanceKey);
+        if (vk is null)
+            return;
+
+        if (RegisterHotKey(hwnd, RoutineAdvanceHotkeyId, ModNoRepeat, vk.Value))
             _routineAdvanceHotkeyRegistered = true;
     }
 
@@ -1303,7 +1412,7 @@ public partial class MainWindow : Window
                 var dto = JsonSerializer.Deserialize<RoutinePresetDto>(preset.OptionsJson, PresetJsonOptions)
                     ?? throw new InvalidOperationException("OptionsJson de Rotina inválido.");
                 var steps = (dto.Steps ?? [])
-                    .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds));
+                    .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds, RoutineExpansion.EffectiveRepeat(s.Repeat)));
                 ApplyRoutineStepsToUi(dto.Name ?? preset.Name, steps);
                 MainTabs.SelectedItem = TabRoutine;
                 ShowList(RoutineListPane, RoutineEditorPane);
@@ -1399,7 +1508,7 @@ public partial class MainWindow : Window
 
         var dto = new RoutinePresetDto(
             name,
-            _routineSteps.Select(s => new RoutineStepPresetDto(s.Name, s.Minutes, s.Seconds)).ToList());
+            _routineSteps.Select(s => new RoutineStepPresetDto(s.Name, s.Minutes, s.Seconds, s.Repeat)).ToList());
         optionsJson = JsonSerializer.Serialize(dto, PresetJsonOptions);
         return true;
     }
@@ -1465,17 +1574,23 @@ public partial class MainWindow : Window
 
     private sealed class RoutineStepItem
     {
-        public RoutineStepItem(string name, int minutes, int seconds)
+        public RoutineStepItem(string name, int minutes, int seconds, int repeat = 1)
         {
             Name = name;
             Minutes = minutes;
             Seconds = seconds;
+            Repeat = repeat;
         }
 
         public string Name { get; }
         public int Minutes { get; }
         public int Seconds { get; }
-        public string Display => $"{Name} — {Minutes:00}:{Seconds:00}";
+        public int Repeat { get; }
+
+        public string Display =>
+            Repeat > 1
+                ? $"{Name} — {Minutes:00}:{Seconds:00} ×{Repeat}"
+                : $"{Name} — {Minutes:00}:{Seconds:00}";
     }
 
     private sealed record CountdownPresetDto(int Hours, int Minutes, int Seconds);
@@ -1491,7 +1606,7 @@ public partial class MainWindow : Window
 
     private sealed record RoutinePresetDto(string Name, List<RoutineStepPresetDto> Steps);
 
-    private sealed record RoutineStepPresetDto(string Name, int Minutes, int Seconds);
+    private sealed record RoutineStepPresetDto(string Name, int Minutes, int Seconds, int? Repeat = null);
 
     /// <summary>V2: allowedWindowIds; V1: windowId (migrated on load).</summary>
     internal sealed record AdhdPresetDto(
