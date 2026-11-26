@@ -12,34 +12,43 @@
         StateChanged="MainWindow_StateChanged"
         Closing="MainWindow_Closing"
         Closed="MainWindow_Closed"
-        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
-        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"
+        Background="{StaticResource Brush.Canvas}"
+        Foreground="{StaticResource Brush.Text}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
-    <DockPanel Margin="28"
-               Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
-            <TextBlock Text="HaxelTimer"
-                       FontSize="28"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-            <TextBlock Text="Relógio e rotinas para o Windows"
-                       Margin="0,6,0,0"
-                       Opacity="0.7"
-                       FontSize="14"
-                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-            <TextBlock x:Name="WallClockDisplay"
-                       Text="00:00:00"
-                       FontSize="36"
-                       FontWeight="SemiBold"
-                       Margin="0,14,0,0"
-                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-            <TextBlock x:Name="WallDateDisplay"
-                       Text=""
-                       FontSize="14"
-                       Opacity="0.7"
-                       Margin="0,4,0,0"
-                       Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-        </StackPanel>
+    <DockPanel Margin="28" Background="{StaticResource Brush.Canvas}">
+        <Border DockPanel.Dock="Top"
+                Style="{StaticResource SurfacePanel}"
+                Margin="0,0,0,20"
+                Padding="22,18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="HaxelTimer"
+                               FontSize="26"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Relógio e rotinas para o Windows"
+                               Style="{StaticResource MutedText}"
+                               Margin="0,4,0,0"
+                               FontSize="13" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock x:Name="WallClockDisplay"
+                               Text="00:00:00"
+                               FontSize="32"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Right" />
+                    <TextBlock x:Name="WallDateDisplay"
+                               Text=""
+                               Style="{StaticResource MutedText}"
+                               FontSize="12"
+                               HorizontalAlignment="Right"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
 
         <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged">
             <!-- Cronômetro (sem grid de presets) -->
@@ -54,7 +63,7 @@
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
                                     Margin="0,20,0,0">
-                            <Button Content="Iniciar" Width="100" Margin="4" Click="StopwatchStart_Click" />
+                            <Button Content="Iniciar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="StopwatchStart_Click" />
                             <Button Content="Pausar" Width="100" Margin="4" Click="StopwatchPause_Click" />
                             <Button Content="Retomar" Width="100" Margin="4" Click="StopwatchResume_Click" />
                             <Button Content="Zerar" Width="100" Margin="4" Click="StopwatchReset_Click" />
@@ -62,7 +71,7 @@
                         <TextBlock x:Name="StopwatchHotkeyHint"
                                    Text="F9 pausar/retomar cronômetro"
                                    Margin="0,14,0,0"
-                                   Opacity="0.55"
+                                   Style="{StaticResource MutedText}"
                                    FontSize="12"
                                    HorizontalAlignment="Center" />
                     </StackPanel>
@@ -74,13 +83,13 @@
                 <Grid Margin="20">
                     <DockPanel x:Name="CountdownListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Click="CountdownAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Nova contagem" />
+                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="CountdownAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Nova contagem" />
                             <TextBlock Text="Contagens salvas" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock x:Name="CountdownDisplay" Text="00:00:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="CountdownStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Opacity="0.7" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="CountdownStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Button Content="Pausar" Width="90" Margin="4" Click="CountdownPause_Click" />
                                     <Button Content="Retomar" Width="90" Margin="4" Click="CountdownResume_Click" />
@@ -90,7 +99,7 @@
                         </Border>
                         <TextBlock x:Name="CountdownEmpty"
                                    Text="Nenhuma contagem salva. Toque + para criar."
-                                   Opacity="0.6"
+                                   Style="{StaticResource MutedText}"
                                    Margin="0,8,0,8"
                                    DockPanel.Dock="Top" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -105,9 +114,9 @@
                                         <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Tag="{Binding}" Click="CountdownPlay_Click" Width="36" Margin="2" ToolTip="Executar" />
+                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="CountdownPlay_Click" Width="40" Margin="2" ToolTip="Executar" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="CountdownEdit_Click" Margin="2" />
                                                     <Button Content="Excluir" Tag="{Binding}" Click="CountdownDelete_Click" Margin="2" />
                                                 </StackPanel>
@@ -122,25 +131,25 @@
                         <StackPanel MaxWidth="420" HorizontalAlignment="Center" Margin="0,8,0,16">
                             <TextBlock Text="Contagem" FontSize="18" Margin="0,0,0,12" />
                             <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Opacity="0.7" FontSize="12" />
+                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
                                 <TextBox x:Name="CountdownName" Width="320" HorizontalAlignment="Left" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <StackPanel Margin="8,0">
-                                    <TextBlock Text="Horas" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Horas" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="CountdownHours" Width="64" Text="0" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8,0">
-                                    <TextBlock Text="Minutos" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Minutos" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="CountdownMinutes" Width="64" Text="1" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8,0">
-                                    <TextBlock Text="Segundos" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Segundos" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="CountdownSeconds" Width="64" Text="0" TextAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Width="100" Margin="4" Click="CountdownSave_Click" />
+                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="CountdownSave_Click" />
                                 <Button Content="Cancelar" Width="100" Margin="4" Click="CountdownEditorCancel_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -153,14 +162,14 @@
                 <Grid Margin="20">
                     <DockPanel x:Name="PomodoroListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Click="PomodoroAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Novo pomodoro" />
+                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="PomodoroAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Novo pomodoro" />
                             <TextBlock Text="Pomodoros salvos" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock x:Name="PomodoroPhaseDisplay" Text="Fase: Foco" FontSize="16" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                 <TextBlock x:Name="PomodoroDisplay" Text="00:25:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="PomodoroStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Opacity="0.7" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="PomodoroStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Button Content="Pausar" Width="90" Margin="4" Click="PomodoroPause_Click" />
                                     <Button Content="Retomar" Width="90" Margin="4" Click="PomodoroResume_Click" />
@@ -177,7 +186,7 @@
                         </Border>
                         <TextBlock x:Name="PomodoroEmpty"
                                    Text="Nenhum pomodoro salvo. Toque + para criar."
-                                   Opacity="0.6"
+                                   Style="{StaticResource MutedText}"
                                    Margin="0,8,0,8"
                                    DockPanel.Dock="Top" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -192,9 +201,9 @@
                                         <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Tag="{Binding}" Click="PomodoroPlay_Click" Width="36" Margin="2" />
+                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="PomodoroPlay_Click" Width="40" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="PomodoroEdit_Click" Margin="2" />
                                                     <Button Content="Excluir" Tag="{Binding}" Click="PomodoroDelete_Click" Margin="2" />
                                                 </StackPanel>
@@ -209,24 +218,24 @@
                         <StackPanel MaxWidth="480" HorizontalAlignment="Center" Margin="0,8,0,16">
                             <TextBlock Text="Pomodoro" FontSize="18" Margin="0,0,0,12" />
                             <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Opacity="0.7" FontSize="12" />
+                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
                                 <TextBox x:Name="PomodoroName" Width="320" HorizontalAlignment="Left" />
                             </StackPanel>
                             <WrapPanel HorizontalAlignment="Center" Margin="0,0,0,12">
                                 <StackPanel Margin="8">
-                                    <TextBlock Text="Foco (min)" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Foco (min)" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="PomodoroFocusMinutes" Width="72" Text="25" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8">
-                                    <TextBlock Text="Pausa (min)" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Pausa (min)" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="PomodoroBreakMinutes" Width="72" Text="5" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8">
-                                    <TextBlock Text="Pausa longa (min)" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Pausa longa (min)" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="PomodoroLongBreakMinutes" Width="72" Text="15" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8">
-                                    <TextBlock Text="A cada N focos" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="A cada N focos" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="PomodoroLongBreakEvery" Width="72" Text="4" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8" VerticalAlignment="Bottom">
@@ -234,7 +243,7 @@
                                 </StackPanel>
                             </WrapPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Width="100" Margin="4" Click="PomodoroSave_Click" />
+                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="PomodoroSave_Click" />
                                 <Button Content="Cancelar" Width="100" Margin="4" Click="PomodoroEditorCancel_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -247,13 +256,13 @@
                 <Grid Margin="20">
                     <DockPanel x:Name="AlarmListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Click="AlarmAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Novo alarme" />
+                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="AlarmAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Novo alarme" />
                             <TextBlock Text="Alarmes salvos" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock x:Name="AlarmStateDisplay" Text="Estado: Idle" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="AlarmScheduledDisplay" Text="Agendado: —" Margin="0,4,0,8" Opacity="0.7" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="AlarmScheduledDisplay" Text="Agendado: —" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Button Content="Cancelar" Width="100" Margin="4" Click="AlarmCancel_Click" />
                                     <Button Content="Silenciar" Width="100" Margin="4" Click="AlarmSilence_Click" />
@@ -262,7 +271,7 @@
                         </Border>
                         <TextBlock x:Name="AlarmEmpty"
                                    Text="Nenhum alarme salvo. Toque + para criar."
-                                   Opacity="0.6"
+                                   Style="{StaticResource MutedText}"
                                    Margin="0,8,0,8"
                                    DockPanel.Dock="Top" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -277,9 +286,9 @@
                                         <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Tag="{Binding}" Click="AlarmPlay_Click" Width="36" Margin="2" />
+                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="AlarmPlay_Click" Width="40" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="AlarmEdit_Click" Margin="2" />
                                                     <Button Content="Excluir" Tag="{Binding}" Click="AlarmDelete_Click" Margin="2" />
                                                 </StackPanel>
@@ -294,21 +303,21 @@
                         <StackPanel MaxWidth="420" HorizontalAlignment="Center" Margin="0,8,0,16">
                             <TextBlock Text="Alarme" FontSize="18" Margin="0,0,0,12" />
                             <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Opacity="0.7" FontSize="12" />
+                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
                                 <TextBox x:Name="AlarmName" Width="320" HorizontalAlignment="Left" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <StackPanel Margin="8,0">
-                                    <TextBlock Text="Horário (HH:mm)" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Horário (HH:mm)" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="AlarmTargetTime" Width="96" Text="07:00" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="8,0">
-                                    <TextBlock Text="Volume (0–100)" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Volume (0–100)" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="AlarmVolume" Width="72" Text="70" TextAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Width="100" Margin="4" Click="AlarmSave_Click" />
+                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="AlarmSave_Click" />
                                 <Button Content="Cancelar" Width="100" Margin="4" Click="AlarmEditorCancel_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -321,14 +330,14 @@
                 <Grid Margin="20">
                     <DockPanel x:Name="RoutineListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Click="RoutineAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Nova rotina" />
+                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="RoutineAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Nova rotina" />
                             <TextBlock Text="Rotinas salvas" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock x:Name="RoutineStepDisplay" Text="Passo: —" FontSize="16" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="RoutineRemainingDisplay" Text="00:00:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0" />
-                                <TextBlock x:Name="RoutineStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Opacity="0.7" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="RoutineStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Button Content="Parar" Width="100" Margin="4" Click="RoutineStop_Click" />
                                     <Button x:Name="RoutineAdvanceButton"
@@ -342,14 +351,14 @@
                                 <TextBlock x:Name="RoutineHotkeyHint"
                                            Text="Atalho: F8 = Prosseguir"
                                            Margin="0,8,0,0"
-                                           Opacity="0.7"
+                                           Style="{StaticResource MutedText}"
                                            FontSize="12"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
                         </Border>
                         <TextBlock x:Name="RoutineEmpty"
                                    Text="Nenhuma rotina salva. Toque + para criar."
-                                   Opacity="0.6"
+                                   Style="{StaticResource MutedText}"
                                    Margin="0,8,0,8"
                                    DockPanel.Dock="Top" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -364,9 +373,9 @@
                                         <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Tag="{Binding}" Click="RoutinePlay_Click" Width="36" Margin="2" />
+                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="RoutinePlay_Click" Width="40" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="RoutineEdit_Click" Margin="2" />
                                                     <Button Content="Excluir" Tag="{Binding}" Click="RoutineDelete_Click" Margin="2" />
                                                 </StackPanel>
@@ -381,24 +390,24 @@
                         <StackPanel MaxWidth="520" HorizontalAlignment="Center" Margin="0,8,0,16">
                             <TextBlock Text="Rotina" FontSize="18" Margin="0,0,0,12" />
                             <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Opacity="0.7" FontSize="12" />
+                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
                                 <TextBox x:Name="RoutineName" Text="Minha rotina" Width="320" HorizontalAlignment="Left" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Passo" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Passo" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="RoutineStepName" Width="160" Text="Aquecimento" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Min" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Min" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="RoutineStepMinutes" Width="56" Text="1" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Seg" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Seg" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="RoutineStepSeconds" Width="56" Text="0" TextAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,8,0">
-                                    <TextBlock Text="Repetições" Opacity="0.7" FontSize="12" />
+                                    <TextBlock Text="Repetições" Style="{StaticResource MutedText}" FontSize="12" />
                                     <TextBox x:Name="RoutineStepRepeat" Width="56" Text="1" TextAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
@@ -408,7 +417,7 @@
                             </StackPanel>
                             <ListBox x:Name="RoutineStepsList" Height="140" Margin="0,0,0,16" DisplayMemberPath="Display" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Width="100" Margin="4" Click="RoutineSave_Click" />
+                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="RoutineSave_Click" />
                                 <Button Content="Cancelar" Width="100" Margin="4" Click="RoutineEditorCancel_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -421,18 +430,18 @@
                 <Grid Margin="20">
                     <DockPanel x:Name="AdhdListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Click="AdhdAdd_Click" DockPanel.Dock="Right" Width="40" FontSize="20" ToolTip="Novo foco ADHD" />
+                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="AdhdAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Novo foco ADHD" />
                             <TextBlock Text="Focos ADHD salvos" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
                             <StackPanel HorizontalAlignment="Center" MaxWidth="480">
                                 <TextBlock x:Name="AdhdActiveDisplay" Text="Ativo: não" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="AdhdAwayDisplay" Text="Ausência: 00:00:00" Margin="0,8,0,0" Opacity="0.7" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="AdhdLimitDisplay" Text="Limite: 00:00:30" Margin="0,4,0,0" Opacity="0.7" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="AdhdAwayDisplay" Text="Ausência: 00:00:00" Margin="0,8,0,0" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="AdhdLimitDisplay" Text="Limite: 00:00:30" Margin="0,4,0,0" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="AdhdLastNotifyDisplay"
                                            Text="Última notificação: —"
                                            Margin="0,8,0,0"
-                                           Opacity="0.7"
+                                           Style="{StaticResource MutedText}"
                                            TextWrapping="Wrap"
                                            TextAlignment="Center"
                                            HorizontalAlignment="Center"
@@ -442,7 +451,7 @@
                         </Border>
                         <TextBlock x:Name="AdhdEmpty"
                                    Text="Nenhum foco ADHD salvo. Toque + para criar."
-                                   Opacity="0.6"
+                                   Style="{StaticResource MutedText}"
                                    Margin="0,8,0,8"
                                    DockPanel.Dock="Top" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -457,9 +466,9 @@
                                         <Border Style="{StaticResource PresetCard}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Summary}" Opacity="0.7" Margin="0,4,0,10" />
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Tag="{Binding}" Click="AdhdPlay_Click" Width="36" Margin="2" />
+                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="AdhdPlay_Click" Width="40" Margin="2" />
                                                     <Button Content="Editar" Tag="{Binding}" Click="AdhdEdit_Click" Margin="2" />
                                                     <Button Content="Excluir" Tag="{Binding}" Click="AdhdDelete_Click" Margin="2" />
                                                 </StackPanel>
@@ -474,14 +483,14 @@
                         <StackPanel MaxWidth="480" HorizontalAlignment="Center" Margin="0,8,0,16">
                             <TextBlock Text="ADHD" FontSize="18" Margin="0,0,0,12" />
                             <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Nome" Opacity="0.7" FontSize="12" />
+                                <TextBlock Text="Nome" Style="{StaticResource MutedText}" FontSize="12" />
                                 <TextBox x:Name="AdhdName" Width="320" HorizontalAlignment="Left" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="Limite de ausência (s)" Opacity="0.7" FontSize="12" />
+                                <TextBlock Text="Limite de ausência (s)" Style="{StaticResource MutedText}" FontSize="12" />
                                 <TextBox x:Name="AdhdAwaySeconds" Width="96" Text="30" TextAlignment="Center" HorizontalAlignment="Left" />
                             </StackPanel>
-                            <TextBlock Text="Janelas permitidas" Opacity="0.7" FontSize="12" Margin="0,0,0,4" />
+                            <TextBlock Text="Janelas permitidas" Style="{StaticResource MutedText}" FontSize="12" Margin="0,0,0,4" />
                             <ListBox x:Name="AdhdAllowedList" Height="120" Margin="0,0,0,8" />
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <ComboBox x:Name="AdhdWindowList"
@@ -497,7 +506,7 @@
                                         ToolTip="Adiciona a janela em primeiro plano à allow-list" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Salvar" Width="100" Margin="4" Click="AdhdSave_Click" />
+                                <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="AdhdSave_Click" />
                                 <Button Content="Cancelar" Width="100" Margin="4" Click="AdhdEditorCancel_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -511,20 +520,21 @@
                     <StackPanel MaxWidth="420" HorizontalAlignment="Left">
                         <TextBlock Text="Atalhos" FontSize="18" Margin="0,0,0,16" />
                         <StackPanel Margin="0,0,0,12">
-                            <TextBlock Text="Prosseguir rotina" Opacity="0.7" FontSize="12" />
+                            <TextBlock Text="Prosseguir rotina" Style="{StaticResource MutedText}" FontSize="12" />
                             <TextBox x:Name="SettingsAdvanceKey" Width="120" HorizontalAlignment="Left" Text="F8" />
                         </StackPanel>
                         <StackPanel Margin="0,0,0,16">
-                            <TextBlock Text="Pausar/retomar cronômetro" Opacity="0.7" FontSize="12" />
+                            <TextBlock Text="Pausar/retomar cronômetro" Style="{StaticResource MutedText}" FontSize="12" />
                             <TextBox x:Name="SettingsStopwatchKey" Width="120" HorizontalAlignment="Left" Text="F9" />
                         </StackPanel>
                         <TextBlock Text="Use nomes de tecla WPF (ex.: F7, F8, F12)."
-                                   Opacity="0.55"
+                                   Style="{StaticResource MutedText}"
                                    FontSize="12"
                                    Margin="0,0,0,12"
                                    TextWrapping="Wrap" />
                         <Button Content="Salvar"
-                                Width="100"
+                                Style="{StaticResource PrimaryButton}"
+                                Width="110"
                                 HorizontalAlignment="Left"
                                 Click="SettingsSaveHotkeys_Click" />
                     </StackPanel>
