@@ -1,0 +1,96 @@
+using FluentAssertions;
+using HaxelTimer.Core.Audio;
+using HaxelTimer.Core.Routines;
+using HaxelTimer.Core.Time;
+using HaxelTimer.RegressionTests.TestDoubles;
+
+namespace HaxelTimer.RegressionTests;
+
+public sealed class RoutineRegressionTests
+{
+    [Fact]
+    public void Routine_StepEnds_WaitsForAdvance()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var runner = new RoutineRunner(clock);
+        runner.Load(new RoutineDefinition(
+            "Circuit",
+            [
+                new RoutineStep("Work", TimeSpan.FromSeconds(3)),
+                new RoutineStep("Rest", TimeSpan.FromSeconds(2))
+            ]));
+
+        runner.Start();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        runner.Tick();
+
+        runner.State.Should().Be(RoutineRunState.AwaitingAdvance);
+        runner.CurrentStepIndex.Should().Be(0);
+
+        clock.Advance(TimeSpan.FromSeconds(10));
+        runner.Tick();
+
+        runner.State.Should().Be(RoutineRunState.AwaitingAdvance);
+        runner.CurrentStepIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public void Routine_NearEnd_PlaysThreeBipsLastLower()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var player = new RecordingSoundPlayer();
+        var runner = new RoutineRunner(clock, player);
+        runner.Load(new RoutineDefinition(
+            "NearEnd",
+            [new RoutineStep("Hold", TimeSpan.FromSeconds(5))]));
+
+        runner.Start();
+
+        clock.Advance(TimeSpan.FromSeconds(2));
+        runner.Tick();
+        clock.Advance(TimeSpan.FromSeconds(1));
+        runner.Tick();
+        clock.Advance(TimeSpan.FromSeconds(1));
+        runner.Tick();
+
+        player.Played.Should().HaveCount(3);
+        player.Played.Should().OnlyContain(c => c.Kind == SoundCueKind.NearEndTick);
+        player.Played[0].Pitch.Should().Be(player.Played[1].Pitch);
+        player.Played[2].Pitch.Should().BeLessThan(player.Played[0].Pitch);
+        player.Played[0].Should().Be(RoutineSoundCues.NearEnd(3));
+        player.Played[1].Should().Be(RoutineSoundCues.NearEnd(2));
+        player.Played[2].Should().Be(RoutineSoundCues.NearEnd(1));
+    }
+
+    [Fact]
+    public void Routine_Advance_PlaysStartSequenceThenNextStep()
+    {
+        var clock = new FakeClock(new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        var player = new RecordingSoundPlayer();
+        var runner = new RoutineRunner(clock, player);
+        runner.Load(new RoutineDefinition(
+            "Sequence",
+            [
+                new RoutineStep("One", TimeSpan.FromSeconds(2)),
+                new RoutineStep("Two", TimeSpan.FromSeconds(5))
+            ]));
+
+        runner.Start();
+        clock.Advance(TimeSpan.FromSeconds(2));
+        runner.Tick();
+        // Discard near-end cues from first step
+        var playedBeforeAdvance = player.Played.Count;
+
+        runner.Advance();
+
+        var startCues = player.Played.Skip(playedBeforeAdvance).ToList();
+        startCues.Should().HaveCount(3);
+        startCues.Should().OnlyContain(c => c.Kind == SoundCueKind.StartSequenceBeep);
+        startCues[2].Pitch.Should().BeGreaterThan(startCues[0].Pitch);
+        startCues[2].DurationMilliseconds.Should().BeGreaterThan(startCues[0].DurationMilliseconds);
+
+        runner.State.Should().Be(RoutineRunState.RunningStep);
+        runner.CurrentStepIndex.Should().Be(1);
+        runner.RemainingInCurrentStep.Should().Be(TimeSpan.FromSeconds(5));
+    }
+}

@@ -1,0 +1,69 @@
+﻿<Window x:Class="HaxelTimer.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HaxelTimer"
+        Height="560"
+        Width="880"
+        MinHeight="480"
+        MinWidth="720"
+        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+        FontFamily="Segoe UI Variable Display, Segoe UI">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <TextBlock Text="HaxelTimer"
+                       FontSize="28"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="Relógio e rotinas para o Windows"
+                       Margin="0,4,0,0"
+                       Opacity="0.7"
+                       FontSize="14" />
+        </StackPanel>
+
+        <TabControl>
+            <TabItem Header="Cronômetro">
+                <Grid Margin="16">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="StopwatchDisplay"
+                                   Text="00:00:00"
+                                   FontSize="48"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,16,0,0">
+                            <Button Content="Iniciar" Width="100" Margin="4" Click="StopwatchStart_Click" />
+                            <Button Content="Pausar" Width="100" Margin="4" Click="StopwatchPause_Click" />
+                            <Button Content="Retomar" Width="100" Margin="4" Click="StopwatchResume_Click" />
+                            <Button Content="Zerar" Width="100" Margin="4" Click="StopwatchReset_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Contagem">
+                <TextBlock Margin="16"
+                           Text="Contagem regressiva — presets na próxima entrega (M2/M3)."
+                           Opacity="0.7" />
+            </TabItem>
+            <TabItem Header="Pomodoro">
+                <TextBlock Margin="16"
+                           Text="Pomodoro configurável — presets na próxima entrega."
+                           Opacity="0.7" />
+            </TabItem>
+            <TabItem Header="Alarme">
+                <TextBlock Margin="16"
+                           Text="Alarmes salvos — em breve."
+                           Opacity="0.7" />
+            </TabItem>
+            <TabItem Header="Rotina">
+                <TextBlock Margin="16"
+                           Text="Rotinas sequenciais com sinais sonoros — domínio em construção."
+                           Opacity="0.7" />
+            </TabItem>
+            <TabItem Header="ADHD">
+                <TextBlock Margin="16"
+                           Text="Monitor de foco — domínio em construção."
+                           Opacity="0.7" />
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HaxelTimer.App/HaxelTimer.App.csproj" />
+    <Project Path="src/HaxelTimer.Core/HaxelTimer.Core.csproj" />
+    <Project Path="src/HaxelTimer.Infrastructure/HaxelTimer.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HaxelTimer.Core.UnitTests/HaxelTimer.Core.UnitTests.csproj" />
+    <Project Path="tests/HaxelTimer.RegressionTests/HaxelTimer.RegressionTests.csproj" />
+  </Folder>
+</Solution>

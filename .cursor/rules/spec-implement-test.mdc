@@ -1,0 +1,21 @@
+---
+description: Fluxo Spec → Implement → Test obrigatório neste repositório
+alwaysApply: true
+---
+
+# Fluxo de implementação
+
+Siga sempre:
+
+1. Analisar problema / o que resolve / como resolver
+2. Atualizar `docs/SPEC.md` com critérios testáveis
+3. Implementar com base na SPEC
+4. Criar testes unitários
+5. Rodar regressões existentes
+6. Criar novas regressões para a feature
+
+Código: SOLID, DRY, KISS. Reutilize/estenda o que já existe.
+
+Use múltiplos agentes em tasks pequenas e específicas (modelo padrão/AUTO). Inclua review do fluxo Spec↔código↔testes.
+
+Feature sem SPEC + unitários + regressão não está pronta.
