@@ -328,7 +328,36 @@ F8/F9 fixos; pedido original falava em “configurar pra ir pro próximo via tec
 
 ---
 
-## 9. Ordem de entrega sugerida (marcos V2)
+## 9. Navegação lateral (NavigationView) — **V2-M8**
+
+### 9.1 Problema
+
+Abas horizontais (`TabControl`) ocupam foco visual no topo e competem com o conteúdo; o Relógio do Windows usa **barra lateral** com ícone + rótulo, conteúdo em tela cheia à direita, e ações com **ícones** em vez de botões textuais densos.
+
+### 9.2 Solução
+
+- Shell: coluna esquerda (`NavPane`) + coluna direita (header mínimo + página ativa).
+- Itens de navegação definidos no Core via `AppNavigationCatalog` / `AppNavItem` (seção, título, glyph Segoe MDL2) — testável sem UI.
+- Primary (topo): Cronômetro, Contagem, Pomodoro, Alarme, Rotina, ADHD.
+- Footer (base): Ajustes.
+- Seleção mostra **uma** página (`Page*`); demais `Collapsed`.
+- Hamburger colapsa a barra para **só ícones** (largura compacta) sem perder navegação.
+- Cards e controles principais: Play / Editar / Excluir / + / Iniciar / Pausar etc. como **botões-ícone** (`ToolTip` com o texto).
+
+### 9.3 Critérios
+
+- **Given** catálogo **When** `PrimaryItems` **Then** contém exatamente as 6 seções primary na ordem: Stopwatch, Countdown, Pomodoro, Alarm, Routine, Adhd; cada uma com `Title` não vazio e `Glyph` não vazio.
+- **Given** catálogo **When** `FooterItems` **Then** contém só `Settings` com título “Ajustes”.
+- **Given** `AppSection.Countdown` **When** `Find(section)` **Then** retorna item com título “Contagem”.
+- **Given** seção inexistente no catálogo (não aplicável — enum fechado) **Assert** `AllItems` cobre todos os valores de `AppSection`.
+- **Given** UI **When** seleciona item da nav **Then** só a página correspondente fica `Visible` (checklist smoke).
+- **Given** nav expandida **When** hamburger **Then** labels ocultos / largura compacta; ícones continuam clicáveis (smoke).
+- Regressão: `Navigation_PrimaryOrder_MatchesClockStyleSections`.
+- Unitários: `AppNavigationCatalogTests`.
+
+---
+
+## 10. Ordem de entrega sugerida (marcos V2)
 
 | Marco | Entrega | Depende |
 |-------|----------|---------|
@@ -339,12 +368,13 @@ F8/F9 fixos; pedido original falava em “configurar pra ir pro próximo via tec
 | **V2-M5** | Rotina com repetições | V2-M1 |
 | **V2-M6** | Áudio com volume real | — (paralelo) |
 | **V2-M7** | Fluent/ícone + hotkeys configuráveis | polimento |
+| **V2-M8** | Barra lateral NavigationView + ações por ícone | V2-M1 |
 
 Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test` verde.
 
 ---
 
-## 10. Fora de escopo (V2 explícito)
+## 11. Fora de escopo (V2 explícito)
 
 - Conta cloud / sync entre PCs  
 - WinUI obrigatório se WPF Fluent for suficiente no M7 visual  
@@ -353,7 +383,7 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 
 ---
 
-## 11. Rastreio vivo
+## 12. Rastreio vivo
 
 | Marco | Status |
 |-------|--------|
@@ -364,3 +394,4 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 | V2-M5 Rotina repetições | **Feito** — `RoutineExpansion.Expand` + OptionsJson `repeat` + UI Repetições |
 | V2-M6 Áudio volume | **Feito** — `MediaSoundPlayer` + `SoundVolume`/`WavToneGenerator`; App/DI; `Alarm_VolumeZero_DoesNotPlayAudible` |
 | V2-M7 Fluent + hotkeys config | **Feito** — hotkeys + ícone; UI **flat minimalista** B/W/cinza com bordas fortes e sombras; Mica removido |
+| V2-M8 Barra lateral + ícones | **Feito** — sidebar NavigationView; `AppNavigationCatalog`; ações por ícone; hamburger colapsa labels |

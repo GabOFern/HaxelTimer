@@ -15,45 +15,117 @@
         Background="{StaticResource Brush.Canvas}"
         Foreground="{StaticResource Brush.Text}"
         FontFamily="Segoe UI Variable Display, Segoe UI">
-    <DockPanel Margin="28" Background="{StaticResource Brush.Canvas}">
-        <Border DockPanel.Dock="Top"
-                Style="{StaticResource SurfacePanel}"
-                Margin="0,0,0,20"
-                Padding="22,18">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="HaxelTimer"
-                               FontSize="26"
-                               FontWeight="SemiBold" />
-                    <TextBlock Text="Relógio e rotinas para o Windows"
-                               Style="{StaticResource MutedText}"
-                               Margin="0,4,0,0"
-                               FontSize="13" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <TextBlock x:Name="WallClockDisplay"
-                               Text="00:00:00"
-                               FontSize="32"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Right" />
-                    <TextBlock x:Name="WallDateDisplay"
-                               Text=""
-                               Style="{StaticResource MutedText}"
-                               FontSize="12"
-                               HorizontalAlignment="Right"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-            </Grid>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+    <Grid Background="{StaticResource Brush.Canvas}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="NavColumn" Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource NavPane}" x:Name="NavPaneBorder">
+            <DockPanel>
+                <Button x:Name="NavToggleButton"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource IconButton}"
+                        Width="40"
+                        Height="40"
+                        Margin="4,0,4,12"
+                        HorizontalAlignment="Left"
+                        ToolTip="Recolher/expandir menu"
+                        Click="NavToggle_Click">
+                    <TextBlock Text="&#xE700;" Style="{StaticResource IconGlyph}" />
+                </Button>
+
+                <ListBox x:Name="NavFooterList"
+                         DockPanel.Dock="Bottom"
+                         Style="{StaticResource NavListBox}"
+                         ItemContainerStyle="{StaticResource NavListBoxItem}"
+                         SelectionChanged="NavList_SelectionChanged"
+                         Margin="0,8,0,0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Glyph}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Width="24"
+                                           TextAlignment="Center" />
+                                <TextBlock Text="{Binding Title}"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="13"
+                                           Visibility="{Binding NavExpanded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <ListBox x:Name="NavPrimaryList"
+                         Style="{StaticResource NavListBox}"
+                         ItemContainerStyle="{StaticResource NavListBoxItem}"
+                         SelectionChanged="NavList_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Glyph}"
+                                           Style="{StaticResource IconGlyph}"
+                                           Width="24"
+                                           TextAlignment="Center" />
+                                <TextBlock Text="{Binding Title}"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="13"
+                                           Visibility="{Binding NavExpanded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
         </Border>
 
-        <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged">
+        <DockPanel Grid.Column="1" Margin="20,16,20,16">
+            <Border DockPanel.Dock="Top"
+                    Margin="0,0,0,12"
+                    Padding="4,0,4,8"
+                    BorderBrush="{StaticResource Brush.Border}"
+                    BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="PageTitleText"
+                                   Text="Cronômetro"
+                                   FontSize="22"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="PageSubtitleText"
+                                   Text="HaxelTimer"
+                                   Style="{StaticResource MutedText}"
+                                   FontSize="12"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <TextBlock x:Name="WallClockDisplay"
+                                   Text="00:00:00"
+                                   FontSize="28"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Right" />
+                        <TextBlock x:Name="WallDateDisplay"
+                                   Text=""
+                                   Style="{StaticResource MutedText}"
+                                   FontSize="11"
+                                   HorizontalAlignment="Right"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid x:Name="ContentHost">
             <!-- Cronômetro (sem grid de presets) -->
-            <TabItem x:Name="TabStopwatch" Header="Cronômetro">
-                <Grid Margin="20">
+            <Grid x:Name="PageStopwatch">
+                <Grid Margin="8">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="StopwatchDisplay"
                                    Text="00:00:00"
@@ -63,10 +135,18 @@
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
                                     Margin="0,20,0,0">
-                            <Button Content="Iniciar" Style="{StaticResource PrimaryButton}" Width="110" Margin="4" Click="StopwatchStart_Click" />
-                            <Button Content="Pausar" Width="100" Margin="4" Click="StopwatchPause_Click" />
-                            <Button Content="Retomar" Width="100" Margin="4" Click="StopwatchResume_Click" />
-                            <Button Content="Zerar" Width="100" Margin="4" Click="StopwatchReset_Click" />
+                            <Button Style="{StaticResource PrimaryCircleIconButton}" Click="StopwatchStart_Click" ToolTip="Iniciar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                            <Button Style="{StaticResource CircleIconButton}" Click="StopwatchPause_Click" ToolTip="Pausar">
+                                                    <TextBlock Text="&#xE769;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                            <Button Style="{StaticResource CircleIconButton}" Click="StopwatchResume_Click" ToolTip="Retomar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                            <Button Style="{StaticResource CircleIconButton}" Click="StopwatchReset_Click" ToolTip="Zerar">
+                                                    <TextBlock Text="&#xE72C;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                         </StackPanel>
                         <TextBlock x:Name="StopwatchHotkeyHint"
                                    Text="F9 pausar/retomar cronômetro"
@@ -76,14 +156,16 @@
                                    HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>
-            </TabItem>
+            </Grid>
 
             <!-- Contagem -->
-            <TabItem x:Name="TabCountdown" Header="Contagem">
-                <Grid Margin="20">
+            <Grid x:Name="PageCountdown" Visibility="Collapsed">
+                <Grid Margin="8">
                     <DockPanel x:Name="CountdownListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="CountdownAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Nova contagem" />
+                            <Button Style="{StaticResource PrimaryIconButton}" Click="CountdownAdd_Click" DockPanel.Dock="Right" ToolTip="Nova contagem">
+                                                    <TextBlock Text="&#xE710;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                             <TextBlock Text="Contagens salvas" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
@@ -91,9 +173,15 @@
                                 <TextBlock x:Name="CountdownDisplay" Text="00:00:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="CountdownStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Content="Pausar" Width="90" Margin="4" Click="CountdownPause_Click" />
-                                    <Button Content="Retomar" Width="90" Margin="4" Click="CountdownResume_Click" />
-                                    <Button Content="Cancelar" Width="90" Margin="4" Click="CountdownCancel_Click" />
+                                    <Button Style="{StaticResource CircleIconButton}" Click="CountdownPause_Click" ToolTip="Pausar">
+                                                    <TextBlock Text="&#xE769;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                    <Button Style="{StaticResource CircleIconButton}" Click="CountdownResume_Click" ToolTip="Retomar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                    <Button Style="{StaticResource CircleIconButton}" Click="CountdownCancel_Click" ToolTip="Cancelar">
+                                                    <TextBlock Text="&#xE711;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -116,9 +204,15 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="CountdownPlay_Click" Width="40" Margin="2" ToolTip="Executar" />
-                                                    <Button Content="Editar" Tag="{Binding}" Click="CountdownEdit_Click" Margin="2" />
-                                                    <Button Content="Excluir" Tag="{Binding}" Click="CountdownDelete_Click" Margin="2" />
+                                                    <Button Style="{StaticResource PrimaryIconButton}" Tag="{Binding}" Click="CountdownPlay_Click" ToolTip="Executar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="CountdownEdit_Click" ToolTip="Editar">
+                                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="CountdownDelete_Click" ToolTip="Excluir">
+                                                    <TextBlock Text="&#xE74D;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -161,14 +255,16 @@
                         </Border>
                     </ScrollViewer>
                 </Grid>
-            </TabItem>
+            </Grid>
 
             <!-- Pomodoro -->
-            <TabItem x:Name="TabPomodoro" Header="Pomodoro">
-                <Grid Margin="20">
+            <Grid x:Name="PagePomodoro" Visibility="Collapsed">
+                <Grid Margin="8">
                     <DockPanel x:Name="PomodoroListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="PomodoroAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Novo pomodoro" />
+                            <Button Style="{StaticResource PrimaryIconButton}" Click="PomodoroAdd_Click" DockPanel.Dock="Right" ToolTip="Novo pomodoro">
+                                                    <TextBlock Text="&#xE710;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                             <TextBlock Text="Pomodoros salvos" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
@@ -177,9 +273,15 @@
                                 <TextBlock x:Name="PomodoroDisplay" Text="00:25:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="PomodoroStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Content="Pausar" Width="90" Margin="4" Click="PomodoroPause_Click" />
-                                    <Button Content="Retomar" Width="90" Margin="4" Click="PomodoroResume_Click" />
-                                    <Button Content="Cancelar" Width="90" Margin="4" Click="PomodoroCancel_Click" />
+                                    <Button Style="{StaticResource CircleIconButton}" Click="PomodoroPause_Click" ToolTip="Pausar">
+                                                    <TextBlock Text="&#xE769;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                    <Button Style="{StaticResource CircleIconButton}" Click="PomodoroResume_Click" ToolTip="Retomar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                    <Button Style="{StaticResource CircleIconButton}" Click="PomodoroCancel_Click" ToolTip="Cancelar">
+                                                    <TextBlock Text="&#xE711;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                 </StackPanel>
                                 <Button x:Name="PomodoroConfirmNextButton"
                                         Content="Confirmar próxima fase"
@@ -210,9 +312,15 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="PomodoroPlay_Click" Width="40" Margin="2" />
-                                                    <Button Content="Editar" Tag="{Binding}" Click="PomodoroEdit_Click" Margin="2" />
-                                                    <Button Content="Excluir" Tag="{Binding}" Click="PomodoroDelete_Click" Margin="2" />
+                                                    <Button Style="{StaticResource PrimaryIconButton}" Tag="{Binding}" Click="PomodoroPlay_Click" ToolTip="Executar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="PomodoroEdit_Click" ToolTip="Editar">
+                                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="PomodoroDelete_Click" ToolTip="Excluir">
+                                                    <TextBlock Text="&#xE74D;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -263,14 +371,16 @@
                         </Border>
                     </ScrollViewer>
                 </Grid>
-            </TabItem>
+            </Grid>
 
             <!-- Alarme -->
-            <TabItem x:Name="TabAlarm" Header="Alarme">
-                <Grid Margin="20">
+            <Grid x:Name="PageAlarm" Visibility="Collapsed">
+                <Grid Margin="8">
                     <DockPanel x:Name="AlarmListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="AlarmAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Novo alarme" />
+                            <Button Style="{StaticResource PrimaryIconButton}" Click="AlarmAdd_Click" DockPanel.Dock="Right" ToolTip="Novo alarme">
+                                                    <TextBlock Text="&#xE710;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                             <TextBlock Text="Alarmes salvos" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
@@ -278,8 +388,12 @@
                                 <TextBlock x:Name="AlarmStateDisplay" Text="Estado: Idle" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="AlarmScheduledDisplay" Text="Agendado: —" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Content="Cancelar" Width="100" Margin="4" Click="AlarmCancel_Click" />
-                                    <Button Content="Silenciar" Width="100" Margin="4" Click="AlarmSilence_Click" />
+                                    <Button Style="{StaticResource CircleIconButton}" Click="AlarmCancel_Click" ToolTip="Cancelar">
+                                                    <TextBlock Text="&#xE711;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                    <Button Style="{StaticResource CircleIconButton}" Click="AlarmSilence_Click" ToolTip="Silenciar">
+                                                    <TextBlock Text="&#xE74F;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -302,9 +416,15 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="AlarmPlay_Click" Width="40" Margin="2" />
-                                                    <Button Content="Editar" Tag="{Binding}" Click="AlarmEdit_Click" Margin="2" />
-                                                    <Button Content="Excluir" Tag="{Binding}" Click="AlarmDelete_Click" Margin="2" />
+                                                    <Button Style="{StaticResource PrimaryIconButton}" Tag="{Binding}" Click="AlarmPlay_Click" ToolTip="Executar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="AlarmEdit_Click" ToolTip="Editar">
+                                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="AlarmDelete_Click" ToolTip="Excluir">
+                                                    <TextBlock Text="&#xE74D;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -343,14 +463,16 @@
                         </Border>
                     </ScrollViewer>
                 </Grid>
-            </TabItem>
+            </Grid>
 
             <!-- Rotina -->
-            <TabItem x:Name="TabRoutine" Header="Rotina">
-                <Grid Margin="20">
+            <Grid x:Name="PageRoutine" Visibility="Collapsed">
+                <Grid Margin="8">
                     <DockPanel x:Name="RoutineListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="RoutineAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Nova rotina" />
+                            <Button Style="{StaticResource PrimaryIconButton}" Click="RoutineAdd_Click" DockPanel.Dock="Right" ToolTip="Nova rotina">
+                                                    <TextBlock Text="&#xE710;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                             <TextBlock Text="Rotinas salvas" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
@@ -359,15 +481,18 @@
                                 <TextBlock x:Name="RoutineRemainingDisplay" Text="00:00:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0" />
                                 <TextBlock x:Name="RoutineStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Content="Parar" Width="100" Margin="4" Click="RoutineStop_Click" />
+                                    <Button Style="{StaticResource CircleIconButton}" Click="RoutineStop_Click" ToolTip="Parar">
+                                                    <TextBlock Text="&#xE71A;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                     <Button x:Name="RoutineAdvanceButton"
-                                            Content="Prosseguir"
-                                            Style="{StaticResource PrimaryButton}"
-                                            Width="110"
-                                            Margin="4"
+                                            
+                                            Style="{StaticResource PrimaryCircleIconButton}"
                                             IsEnabled="False"
                                             Visibility="Collapsed"
-                                            Click="RoutineAdvance_Click" />
+                                            ToolTip="Prosseguir"
+                                            Click="RoutineAdvance_Click" >
+                                            <TextBlock Text="&#xE72A;" Style="{StaticResource IconGlyph}" FontSize="18" />
+                                        </Button>
                                 </StackPanel>
                                 <TextBlock x:Name="RoutineHotkeyHint"
                                            Text="Atalho: F8 = Prosseguir"
@@ -396,9 +521,15 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="RoutinePlay_Click" Width="40" Margin="2" />
-                                                    <Button Content="Editar" Tag="{Binding}" Click="RoutineEdit_Click" Margin="2" />
-                                                    <Button Content="Excluir" Tag="{Binding}" Click="RoutineDelete_Click" Margin="2" />
+                                                    <Button Style="{StaticResource PrimaryIconButton}" Tag="{Binding}" Click="RoutinePlay_Click" ToolTip="Executar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="RoutineEdit_Click" ToolTip="Editar">
+                                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="RoutineDelete_Click" ToolTip="Excluir">
+                                                    <TextBlock Text="&#xE74D;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -462,14 +593,16 @@
                         </Border>
                     </ScrollViewer>
                 </Grid>
-            </TabItem>
+            </Grid>
 
             <!-- ADHD -->
-            <TabItem x:Name="TabAdhd" Header="ADHD">
-                <Grid Margin="20">
+            <Grid x:Name="PageAdhd" Visibility="Collapsed">
+                <Grid Margin="8">
                     <DockPanel x:Name="AdhdListPane">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="+" Style="{StaticResource PrimaryButton}" Click="AdhdAdd_Click" DockPanel.Dock="Right" Width="44" Height="44" FontSize="22" FontWeight="SemiBold" ToolTip="Novo foco ADHD" />
+                            <Button Style="{StaticResource PrimaryIconButton}" Click="AdhdAdd_Click" DockPanel.Dock="Right" ToolTip="Novo foco ADHD">
+                                                    <TextBlock Text="&#xE710;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                             <TextBlock Text="Focos ADHD salvos" FontSize="18" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" Padding="0,16,0,0">
@@ -485,7 +618,9 @@
                                            TextAlignment="Center"
                                            HorizontalAlignment="Center"
                                            MaxWidth="420" />
-                                <Button Content="Parar" Width="100" Margin="0,12,0,0" HorizontalAlignment="Center" Click="AdhdStop_Click" />
+                                <Button Style="{StaticResource CircleIconButton}" Margin="0,12,0,0" HorizontalAlignment="Center" Click="AdhdStop_Click" ToolTip="Parar">
+                                                    <TextBlock Text="&#xE71A;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                             </StackPanel>
                         </Border>
                         <TextBlock x:Name="AdhdEmpty"
@@ -507,9 +642,15 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,4,0,10" />
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="▶" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="AdhdPlay_Click" Width="40" Margin="2" />
-                                                    <Button Content="Editar" Tag="{Binding}" Click="AdhdEdit_Click" Margin="2" />
-                                                    <Button Content="Excluir" Tag="{Binding}" Click="AdhdDelete_Click" Margin="2" />
+                                                    <Button Style="{StaticResource PrimaryIconButton}" Tag="{Binding}" Click="AdhdPlay_Click" ToolTip="Executar">
+                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="AdhdEdit_Click" ToolTip="Editar">
+                                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
+                                                    <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="AdhdDelete_Click" ToolTip="Excluir">
+                                                    <TextBlock Text="&#xE74D;" Style="{StaticResource IconGlyph}" />
+                                                </Button>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -582,24 +723,41 @@
                         </Border>
                     </ScrollViewer>
                 </Grid>
-            </TabItem>
+            </Grid>
 
             <!-- Ajustes (hotkeys) -->
-            <TabItem x:Name="TabSettings" Header="Ajustes">
-                <Grid Margin="20">
-                    <Border Style="{StaticResource EditorShell}" VerticalAlignment="Top">
+            <Grid x:Name="PageSettings" Visibility="Collapsed">
+                <ScrollViewer Margin="12"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              CanContentScroll="False"
+                              Padding="4,4,4,16">
+                    <Border Style="{StaticResource EditorShell}"
+                            MaxWidth="520"
+                            VerticalAlignment="Top"
+                            HorizontalAlignment="Center">
                         <StackPanel>
                             <TextBlock Text="Atalhos" Style="{StaticResource SectionTitle}" />
                             <Border Style="{StaticResource FieldGroup}">
                                 <StackPanel>
                                     <TextBlock Text="Prosseguir rotina" Style="{StaticResource FieldLabel}" />
-                                    <TextBox x:Name="SettingsAdvanceKey" Width="140" HorizontalAlignment="Left" Text="F8" />
+                                    <TextBox x:Name="SettingsAdvanceKey"
+                                             MinWidth="96"
+                                             MaxWidth="200"
+                                             HorizontalAlignment="Stretch"
+                                             Text="F8"
+                                             TextAlignment="Center" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource FieldGroup}">
                                 <StackPanel>
                                     <TextBlock Text="Pausar/retomar cronômetro" Style="{StaticResource FieldLabel}" />
-                                    <TextBox x:Name="SettingsStopwatchKey" Width="140" HorizontalAlignment="Left" Text="F9" />
+                                    <TextBox x:Name="SettingsStopwatchKey"
+                                             MinWidth="96"
+                                             MaxWidth="200"
+                                             HorizontalAlignment="Stretch"
+                                             Text="F9"
+                                             TextAlignment="Center" />
                                 </StackPanel>
                             </Border>
                             <TextBlock Text="Use nomes de tecla WPF (ex.: F7, F8, F12)."
@@ -616,8 +774,10 @@
                             </WrapPanel>
                         </StackPanel>
                     </Border>
-                </Grid>
-            </TabItem>
-        </TabControl>
-    </DockPanel>
+                </ScrollViewer>
+            </Grid>
+
+            </Grid>
+        </DockPanel>
+    </Grid>
 </Window>

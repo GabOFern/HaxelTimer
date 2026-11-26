@@ -20,6 +20,7 @@ using HaxelTimer.Core.Common;
 using HaxelTimer.Core.Configs;
 using HaxelTimer.Core.Focus;
 using HaxelTimer.Core.Hotkeys;
+using HaxelTimer.Core.Navigation;
 using HaxelTimer.Core.Routines;
 using HaxelTimer.Core.Time;
 using HaxelTimer.Core.Timers;
@@ -34,9 +35,23 @@ namespace HaxelTimer.App;
 
 public partial class MainWindow : Window
 {
+    public static readonly DependencyProperty NavExpandedProperty =
+        DependencyProperty.Register(
+            nameof(NavExpanded),
+            typeof(bool),
+            typeof(MainWindow),
+            new PropertyMetadata(true));
+
+    public bool NavExpanded
+    {
+        get => (bool)GetValue(NavExpandedProperty);
+        set => SetValue(NavExpandedProperty, value);
+    }
+
     private const int RoutineAdvanceHotkeyId = 0x4838; // 'H8'
     private const int ModNoRepeat = 0x4000;
     private const int WmHotkey = 0x0312;
+    private bool _navSelecting;
 
     private static readonly JsonSerializerOptions PresetJsonOptions = new()
     {
@@ -112,6 +127,10 @@ public partial class MainWindow : Window
         RoutineCards.ItemsSource = _routineCards;
         AdhdCards.ItemsSource = _adhdCards;
 
+        NavPrimaryList.ItemsSource = AppNavigationCatalog.PrimaryItems;
+        NavFooterList.ItemsSource = AppNavigationCatalog.FooterItems;
+        NavExpanded = true;
+
         ApplyHotkeySettings(_hotkeySettingsStore.Load());
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -120,6 +139,7 @@ public partial class MainWindow : Window
         RefreshAllDisplays();
         RefreshAdhdWindowList();
         _ = RefreshAllCardCollectionsAsync();
+        NavigateTo(AppSection.Stopwatch, selectInList: true);
     }
 
     // --- System tray ---
@@ -218,13 +238,78 @@ public partial class MainWindow : Window
         WallDateDisplay.Text = WallClockFormatter.FormatDate(now);
     }
 
-    private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void NavList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsLoaded)
+        if (_navSelecting || !IsLoaded)
             return;
 
-        if (MainTabs.SelectedItem is TabItem tab)
-            await RefreshCardsForTabAsync(tab);
+        if (sender is not ListBox list || list.SelectedItem is not AppNavItem item)
+            return;
+
+        _navSelecting = true;
+        try
+        {
+            if (ReferenceEquals(list, NavPrimaryList))
+                NavFooterList.SelectedItem = null;
+            else
+                NavPrimaryList.SelectedItem = null;
+
+            await NavigateToAsync(item.Section, selectInList: false);
+        }
+        finally
+        {
+            _navSelecting = false;
+        }
+    }
+
+    private void NavToggle_Click(object sender, RoutedEventArgs e)
+    {
+        NavExpanded = !NavExpanded;
+        NavColumn.Width = new GridLength(NavExpanded ? 220 : 80);
+    }
+
+    private void NavigateTo(AppSection section, bool selectInList) =>
+        _ = NavigateToAsync(section, selectInList);
+
+    private async Task NavigateToAsync(AppSection section, bool selectInList)
+    {
+        PageStopwatch.Visibility = section == AppSection.Stopwatch ? Visibility.Visible : Visibility.Collapsed;
+        PageCountdown.Visibility = section == AppSection.Countdown ? Visibility.Visible : Visibility.Collapsed;
+        PagePomodoro.Visibility = section == AppSection.Pomodoro ? Visibility.Visible : Visibility.Collapsed;
+        PageAlarm.Visibility = section == AppSection.Alarm ? Visibility.Visible : Visibility.Collapsed;
+        PageRoutine.Visibility = section == AppSection.Routine ? Visibility.Visible : Visibility.Collapsed;
+        PageAdhd.Visibility = section == AppSection.Adhd ? Visibility.Visible : Visibility.Collapsed;
+        PageSettings.Visibility = section == AppSection.Settings ? Visibility.Visible : Visibility.Collapsed;
+
+        var nav = AppNavigationCatalog.Find(section);
+        PageTitleText.Text = nav?.Title ?? section.ToString();
+        PageSubtitleText.Text = section == AppSection.Settings
+            ? "Preferências"
+            : "HaxelTimer";
+
+        if (selectInList && nav is not null)
+        {
+            _navSelecting = true;
+            try
+            {
+                if (AppNavigationCatalog.PrimaryItems.Any(i => i.Section == section))
+                {
+                    NavPrimaryList.SelectedItem = nav;
+                    NavFooterList.SelectedItem = null;
+                }
+                else
+                {
+                    NavFooterList.SelectedItem = nav;
+                    NavPrimaryList.SelectedItem = null;
+                }
+            }
+            finally
+            {
+                _navSelecting = false;
+            }
+        }
+
+        await RefreshCardsForSectionAsync(section);
     }
 
     private async Task RefreshAllCardCollectionsAsync()
@@ -236,20 +321,16 @@ public partial class MainWindow : Window
         await RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty);
     }
 
-    private Task RefreshCardsForTabAsync(TabItem tab)
-    {
-        if (ReferenceEquals(tab, TabCountdown))
-            return RefreshCardsAsync(FeatureType.Countdown, _countdownCards, CountdownEmpty);
-        if (ReferenceEquals(tab, TabPomodoro))
-            return RefreshCardsAsync(FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty);
-        if (ReferenceEquals(tab, TabAlarm))
-            return RefreshCardsAsync(FeatureType.Alarm, _alarmCards, AlarmEmpty);
-        if (ReferenceEquals(tab, TabRoutine))
-            return RefreshCardsAsync(FeatureType.Routine, _routineCards, RoutineEmpty);
-        if (ReferenceEquals(tab, TabAdhd))
-            return RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty);
-        return Task.CompletedTask;
-    }
+    private Task RefreshCardsForSectionAsync(AppSection section) =>
+        section switch
+        {
+            AppSection.Countdown => RefreshCardsAsync(FeatureType.Countdown, _countdownCards, CountdownEmpty),
+            AppSection.Pomodoro => RefreshCardsAsync(FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty),
+            AppSection.Alarm => RefreshCardsAsync(FeatureType.Alarm, _alarmCards, AlarmEmpty),
+            AppSection.Routine => RefreshCardsAsync(FeatureType.Routine, _routineCards, RoutineEmpty),
+            AppSection.Adhd => RefreshCardsAsync(FeatureType.Adhd, _adhdCards, AdhdEmpty),
+            _ => Task.CompletedTask
+        };
 
     private async Task RefreshCardsAsync(
         FeatureType featureType,
@@ -1422,7 +1503,7 @@ public partial class MainWindow : Window
                 CountdownHours.Text = dto.Hours.ToString();
                 CountdownMinutes.Text = dto.Minutes.ToString();
                 CountdownSeconds.Text = dto.Seconds.ToString();
-                MainTabs.SelectedItem = TabCountdown;
+                NavigateTo(AppSection.Countdown, selectInList: true);
                 ShowList(CountdownListPane, CountdownEditorPane);
                 StartCountdownFromInputs();
                 break;
@@ -1436,7 +1517,7 @@ public partial class MainWindow : Window
                 PomodoroLongBreakMinutes.Text = (dto.LongBreakMinutes ?? 15).ToString();
                 PomodoroLongBreakEvery.Text = (dto.LongBreakEvery ?? 4).ToString();
                 PomodoroAutoAdvance.IsChecked = dto.AutoAdvance;
-                MainTabs.SelectedItem = TabPomodoro;
+                NavigateTo(AppSection.Pomodoro, selectInList: true);
                 ShowList(PomodoroListPane, PomodoroEditorPane);
                 StartPomodoroFromInputs();
                 break;
@@ -1447,7 +1528,7 @@ public partial class MainWindow : Window
                     ?? throw new InvalidOperationException("OptionsJson de Alarme inválido.");
                 AlarmTargetTime.Text = dto.Time;
                 AlarmVolume.Text = dto.Volume.ToString();
-                MainTabs.SelectedItem = TabAlarm;
+                NavigateTo(AppSection.Alarm, selectInList: true);
                 ShowList(AlarmListPane, AlarmEditorPane);
                 ScheduleAlarmFromInputs();
                 break;
@@ -1459,7 +1540,7 @@ public partial class MainWindow : Window
                 var steps = (dto.Steps ?? [])
                     .Select(s => new RoutineStepItem(s.Name, s.Minutes, s.Seconds, RoutineExpansion.EffectiveRepeat(s.Repeat)));
                 ApplyRoutineStepsToUi(dto.Name ?? preset.Name, steps);
-                MainTabs.SelectedItem = TabRoutine;
+                NavigateTo(AppSection.Routine, selectInList: true);
                 ShowList(RoutineListPane, RoutineEditorPane);
                 LoadRoutineFromUiAndStart();
                 break;
@@ -1473,7 +1554,7 @@ public partial class MainWindow : Window
                 _adhdAllowedIds.Clear();
                 foreach (var id in allowed)
                     _adhdAllowedIds.Add(id);
-                MainTabs.SelectedItem = TabAdhd;
+                NavigateTo(AppSection.Adhd, selectInList: true);
                 ShowList(AdhdListPane, AdhdEditorPane);
                 StartAdhdFromAllowedList(allowed, dto.AwaySeconds);
                 break;
