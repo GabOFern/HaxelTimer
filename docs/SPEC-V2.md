@@ -357,7 +357,35 @@ Abas horizontais (`TabControl`) ocupam foco visual no topo e competem com o cont
 
 ---
 
-## 10. Ordem de entrega sugerida (marcos V2)
+## 10. Instalador Windows (Inno Setup) — **V2-M9**
+
+### 10.1 Problema
+
+Rodar via `dotnet run` ou pasta solta não integra o app ao Windows: o usuário não encontra o **HaxelTimer** no **Pesquisar do Windows** / Menu Iniciar, nem tem instalação/desinstalação padrão.
+
+### 10.2 Solução
+
+- Script Inno Setup em `installer/HaxelTimer.iss`:
+  - `AppId` GUID fixo para upgrades limpos.
+  - `PrivilegesRequired=lowest` com `PrivilegesRequiredOverridesAllowed=dialog` (instala por usuário sem exigir admin, ou para todos os usuários).
+  - Cria atalho no Menu Iniciar (`{autoprograms}\HaxelTimer`) apontando para `{app}\HaxelTimer.App.exe` (indexado pelo **Pesquisar do Windows**).
+  - Tarefa opcional para atalho na Área de Trabalho.
+  - Ícone próprio (`Assets\app.ico`) no instalador e no desinstalador.
+  - Idioma `brazilianportuguese` (default) e `english`.
+- Script de build `installer/build-installer.ps1`:
+  - Publica `HaxelTimer.App` (`win-x64`, `Release`, `--self-contained true` por padrão) em `artifacts/publish/win-x64`.
+  - Localiza `ISCC.exe` (PATH ou Inno Setup 6 padrão) e gera `artifacts/installer/HaxelTimer-Setup-{version}.exe`.
+
+### 10.3 Critérios
+
+- **Given** `installer/HaxelTimer.iss` **When** inspecionado **Then** define `AppId`, `AppName=HaxelTimer`, atalho em `{autoprograms}` para `{app}\HaxelTimer.App.exe` e ícone `app.ico`.
+- **Given** `dotnet publish` em `HaxelTimer.App` (`win-x64`) **When** executado **Then** gera `HaxelTimer.App.exe` e `Assets\app.ico` sem erros.
+- **Given** `ISCC.exe` instalado **When** roda `installer/build-installer.ps1` **Then** gera `HaxelTimer-Setup-*.exe` em `artifacts/installer/`.
+- Regressão: `Installer_InnoScript_DefinesStartMenuShortcutForWindowsSearch`.
+
+---
+
+## 11. Ordem de entrega sugerida (marcos V2)
 
 | Marco | Entrega | Depende |
 |-------|----------|---------|
@@ -369,6 +397,7 @@ Abas horizontais (`TabControl`) ocupam foco visual no topo e competem com o cont
 | **V2-M6** | Áudio com volume real | — (paralelo) |
 | **V2-M7** | Fluent/ícone + hotkeys configuráveis | polimento |
 | **V2-M8** | Barra lateral NavigationView + ações por ícone | V2-M1 |
+| **V2-M9** | Instalador Windows (Inno Setup + Menu Iniciar / Windows Search) | V2-M7 |
 
 Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test` verde.
 
@@ -395,3 +424,4 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 | V2-M6 Áudio volume | **Feito** — `MediaSoundPlayer` + `SoundVolume`/`WavToneGenerator`; App/DI; `Alarm_VolumeZero_DoesNotPlayAudible` |
 | V2-M7 Fluent + hotkeys config | **Feito** — hotkeys + ícone; UI **flat minimalista** B/W/cinza com bordas fortes e sombras; Mica removido |
 | V2-M8 Barra lateral + ícones | **Feito** — sidebar NavigationView; `AppNavigationCatalog`; ações por ícone; hamburger colapsa labels |
+| V2-M9 Instalador Inno Setup | **Feito** — `installer/HaxelTimer.iss` + `installer/build-installer.ps1`; atalho `{autoprograms}` para Pesquisar do Windows |

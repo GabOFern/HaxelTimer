@@ -155,6 +155,18 @@ dotnet test
 
 Isso cobre unitários e regressões. O fluxo de desenvolvimento exige atualizar `docs/SPEC.md` / `docs/SPEC-V2.md` com critérios testáveis antes de implementar features novas.
 
+### Gerar instalador (Inno Setup)
+
+Requer [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+.\installer\build-installer.ps1
+# ou informando versão:
+.\installer\build-installer.ps1 -Version 1.0.0
+```
+
+O script publica o app (`win-x64`, self-contained) e gera `artifacts/installer/HaxelTimer-Setup-1.0.0.exe`. Ao instalar, é criado o atalho no Menu Iniciar — permitindo abrir o **HaxelTimer** direto pelo **Pesquisar do Windows**.
+
 ---
 
 ## Documentação
