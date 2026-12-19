@@ -385,7 +385,40 @@ Rodar via `dotnet run` ou pasta solta não integra o app ao Windows: o usuário 
 
 ---
 
-## 11. Ordem de entrega sugerida (marcos V2)
+## 11. Botão único Play/Pause — **V2-M10**
+
+### 11.1 Problema
+
+Cronômetro, Contagem e Pomodoro exibem botões separados de **Pausar** e **Retomar** (e o Cronômetro ainda tem **Iniciar**). Os dois ficam clicáveis ao mesmo tempo, então é possível clicar em **Pausar** com a sessão já pausada (ou em **Retomar** com ela rodando): ações sem efeito, mais ruído visual e controles que contradizem o estado atual.
+
+### 11.2 Solução
+
+- Um **único botão de alternância** por tela, cujo ícone, tooltip e ação seguem o estado da sessão:
+  - `Running` → ícone **Pause** (`\uE769`), tooltip “Pausar”; clique **pausa**.
+  - `Paused` → ícone **Play** (`\uE768`), tooltip “Retomar”; clique **retoma**.
+  - `Idle` com início permitido na tela (Cronômetro) → ícone **Play**, tooltip “Iniciar”; clique **inicia**.
+  - Qualquer outro estado (sem sessão, `Idle` sem início direto, `Completed`, `Cancelled`, `WaitingNextPhase`, etc.) → ícone **Play**, botão **desabilitado**.
+- Contagem e Pomodoro **não** iniciam pelo botão de alternância: o início continua pelo **Play do card** (preset), porque a duração vem do preset.
+- Regra pura no Core: `PlayPauseToggle.Describe(SessionState? state, bool canStartFromIdle)` → `PlayPauseView(Action, Glyph, ToolTip, IsEnabled)`; `PlayPauseAction` ∈ { `None`, `Start`, `Pause`, `Resume` }.
+- A UI só aplica a view e executa a ação; o atalho do Cronômetro (F9 / configurável) usa a mesma regra com `canStartFromIdle: false` (mantém pausar/retomar, sem iniciar).
+- Botões **Zerar** / **Cancelar** permanecem separados.
+
+### 11.3 Critérios
+
+- **Given** estado `Running` **When** `Describe(state, *)` **Then** `Action=Pause`, glyph Pause, tooltip “Pausar”, habilitado.
+- **Given** estado `Paused` **When** `Describe(state, *)` **Then** `Action=Resume`, glyph Play, tooltip “Retomar”, habilitado.
+- **Given** estado `Idle` e `canStartFromIdle=true` **When** `Describe` **Then** `Action=Start`, glyph Play, tooltip “Iniciar”, habilitado.
+- **Given** estado `Idle` e `canStartFromIdle=false` **When** `Describe` **Then** `Action=None`, desabilitado.
+- **Given** sessão inexistente (`null`) **When** `Describe` **Then** `Action=None`, glyph Play, desabilitado.
+- **Given** `Completed`, `Cancelled`, `Fired`, `Acknowledged` ou `WaitingNextPhase` **When** `Describe` **Then** `Action=None`, desabilitado.
+- **Assert** em nenhum estado o botão oferece **Pause** para uma sessão já pausada, nem **Resume** para uma sessão rodando.
+- **Given** UI das telas Cronômetro, Contagem e Pomodoro **When** inspecionada **Then** há um único botão de alternância (sem botões Pausar e Retomar separados) — checklist smoke.
+- Unitários: `PlayPauseToggleTests`.
+- Regressão: `PlayPause_StopwatchCycle_TogglesStartPauseResume`.
+
+---
+
+## 12. Ordem de entrega sugerida (marcos V2)
 
 | Marco | Entrega | Depende |
 |-------|----------|---------|
@@ -398,12 +431,13 @@ Rodar via `dotnet run` ou pasta solta não integra o app ao Windows: o usuário 
 | **V2-M7** | Fluent/ícone + hotkeys configuráveis | polimento |
 | **V2-M8** | Barra lateral NavigationView + ações por ícone | V2-M1 |
 | **V2-M9** | Instalador Windows (Inno Setup + Menu Iniciar / Windows Search) | V2-M7 |
+| **V2-M10** | Botão único Play/Pause por tela | V2-M8 |
 
 Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test` verde.
 
 ---
 
-## 11. Fora de escopo (V2 explícito)
+## 13. Fora de escopo (V2 explícito)
 
 - Conta cloud / sync entre PCs  
 - WinUI obrigatório se WPF Fluent for suficiente no M7 visual  
@@ -412,7 +446,7 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 
 ---
 
-## 12. Rastreio vivo
+## 14. Rastreio vivo
 
 | Marco | Status |
 |-------|--------|
@@ -425,3 +459,4 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 | V2-M7 Fluent + hotkeys config | **Feito** — hotkeys + ícone; UI **flat minimalista** B/W/cinza com bordas fortes e sombras; Mica removido |
 | V2-M8 Barra lateral + ícones | **Feito** — sidebar NavigationView; `AppNavigationCatalog`; ações por ícone; hamburger colapsa labels |
 | V2-M9 Instalador Inno Setup | **Feito** — `installer/HaxelTimer.iss` + `installer/build-installer.ps1`; atalho `{autoprograms}` para Pesquisar do Windows |
+| V2-M10 Botão único Play/Pause | **Feito** — `PlayPauseToggle` no Core; um botão de alternância em Cronômetro/Contagem/Pomodoro; F9 reutiliza a regra |

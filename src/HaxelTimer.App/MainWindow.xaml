@@ -135,15 +135,9 @@
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
                                     Margin="0,20,0,0">
-                            <Button Style="{StaticResource PrimaryCircleIconButton}" Click="StopwatchStart_Click" ToolTip="Iniciar">
-                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
-                            <Button Style="{StaticResource CircleIconButton}" Click="StopwatchPause_Click" ToolTip="Pausar">
-                                                    <TextBlock Text="&#xE769;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
-                            <Button Style="{StaticResource CircleIconButton}" Click="StopwatchResume_Click" ToolTip="Retomar">
-                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
+                            <Button x:Name="StopwatchToggleButton" Style="{StaticResource PrimaryCircleIconButton}" Click="StopwatchToggle_Click" ToolTip="Iniciar">
+                                <TextBlock x:Name="StopwatchToggleGlyph" Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                            </Button>
                             <Button Style="{StaticResource CircleIconButton}" Click="StopwatchReset_Click" ToolTip="Zerar">
                                                     <TextBlock Text="&#xE72C;" Style="{StaticResource IconGlyph}" />
                                                 </Button>
@@ -173,12 +167,9 @@
                                 <TextBlock x:Name="CountdownDisplay" Text="00:00:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="CountdownStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Style="{StaticResource CircleIconButton}" Click="CountdownPause_Click" ToolTip="Pausar">
-                                                    <TextBlock Text="&#xE769;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
-                                    <Button Style="{StaticResource CircleIconButton}" Click="CountdownResume_Click" ToolTip="Retomar">
-                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
+                                    <Button x:Name="CountdownToggleButton" Style="{StaticResource PrimaryCircleIconButton}" Click="CountdownToggle_Click" ToolTip="Iniciar" IsEnabled="False">
+                                        <TextBlock x:Name="CountdownToggleGlyph" Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                    </Button>
                                     <Button Style="{StaticResource CircleIconButton}" Click="CountdownCancel_Click" ToolTip="Cancelar">
                                                     <TextBlock Text="&#xE711;" Style="{StaticResource IconGlyph}" />
                                                 </Button>
@@ -273,12 +264,9 @@
                                 <TextBlock x:Name="PomodoroDisplay" Text="00:25:00" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" />
                                 <TextBlock x:Name="PomodoroStateDisplay" Text="Estado: Idle" Margin="0,4,0,8" Style="{StaticResource MutedText}" HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Style="{StaticResource CircleIconButton}" Click="PomodoroPause_Click" ToolTip="Pausar">
-                                                    <TextBlock Text="&#xE769;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
-                                    <Button Style="{StaticResource CircleIconButton}" Click="PomodoroResume_Click" ToolTip="Retomar">
-                                                    <TextBlock Text="&#xE768;" Style="{StaticResource IconGlyph}" />
-                                                </Button>
+                                    <Button x:Name="PomodoroToggleButton" Style="{StaticResource PrimaryCircleIconButton}" Click="PomodoroToggle_Click" ToolTip="Iniciar" IsEnabled="False">
+                                        <TextBlock x:Name="PomodoroToggleGlyph" Text="&#xE768;" Style="{StaticResource IconGlyph}" />
+                                    </Button>
                                     <Button Style="{StaticResource CircleIconButton}" Click="PomodoroCancel_Click" ToolTip="Cancelar">
                                                     <TextBlock Text="&#xE711;" Style="{StaticResource IconGlyph}" />
                                                 </Button>

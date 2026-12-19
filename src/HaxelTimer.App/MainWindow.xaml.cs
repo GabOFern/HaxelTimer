@@ -396,11 +396,29 @@ public partial class MainWindow : Window
 
     // --- Cronômetro ---
 
-    private void StopwatchStart_Click(object sender, RoutedEventArgs e) => _stopwatch.Start();
+    private void StopwatchToggle_Click(object sender, RoutedEventArgs e) =>
+        ApplyStopwatchAction(PlayPauseToggle.Resolve(_stopwatch.State, canStartFromIdle: true));
 
-    private void StopwatchPause_Click(object sender, RoutedEventArgs e) => _stopwatch.Pause();
+    private bool ApplyStopwatchAction(PlayPauseAction action)
+    {
+        switch (action)
+        {
+            case PlayPauseAction.Start:
+                _stopwatch.Start();
+                break;
+            case PlayPauseAction.Pause:
+                _stopwatch.Pause();
+                break;
+            case PlayPauseAction.Resume:
+                _stopwatch.Resume();
+                break;
+            default:
+                return false;
+        }
 
-    private void StopwatchResume_Click(object sender, RoutedEventArgs e) => _stopwatch.Resume();
+        RefreshStopwatchDisplay();
+        return true;
+    }
 
     private void StopwatchReset_Click(object sender, RoutedEventArgs e)
     {
@@ -408,8 +426,21 @@ public partial class MainWindow : Window
         RefreshStopwatchDisplay();
     }
 
-    private void RefreshStopwatchDisplay() =>
+    private void RefreshStopwatchDisplay()
+    {
         StopwatchDisplay.Text = ElapsedTime.ToDisplayString(_stopwatch.Elapsed);
+        ApplyPlayPauseView(
+            StopwatchToggleButton,
+            StopwatchToggleGlyph,
+            PlayPauseToggle.Describe(_stopwatch.State, canStartFromIdle: true));
+    }
+
+    private static void ApplyPlayPauseView(Button button, TextBlock glyph, PlayPauseView view)
+    {
+        glyph.Text = view.Glyph;
+        button.ToolTip = view.ToolTip;
+        button.IsEnabled = view.IsEnabled;
+    }
 
     // --- Contagem ---
 
@@ -489,9 +520,20 @@ public partial class MainWindow : Window
         await DeletePresetAsync(card, FeatureType.Countdown, _countdownCards, CountdownEmpty, "Contagem");
     }
 
-    private void CountdownPause_Click(object sender, RoutedEventArgs e) => _countdown?.Pause();
+    private void CountdownToggle_Click(object sender, RoutedEventArgs e)
+    {
+        switch (PlayPauseToggle.Resolve(_countdown?.State, canStartFromIdle: false))
+        {
+            case PlayPauseAction.Pause:
+                _countdown?.Pause();
+                break;
+            case PlayPauseAction.Resume:
+                _countdown?.Resume();
+                break;
+        }
 
-    private void CountdownResume_Click(object sender, RoutedEventArgs e) => _countdown?.Resume();
+        RefreshCountdownDisplay();
+    }
 
     private void CountdownCancel_Click(object sender, RoutedEventArgs e)
     {
@@ -529,6 +571,11 @@ public partial class MainWindow : Window
 
     private void RefreshCountdownDisplay()
     {
+        ApplyPlayPauseView(
+            CountdownToggleButton,
+            CountdownToggleGlyph,
+            PlayPauseToggle.Describe(_countdown?.State, canStartFromIdle: false));
+
         if (_countdown is null)
         {
             CountdownDisplay.Text = "00:00:00";
@@ -622,9 +669,20 @@ public partial class MainWindow : Window
         await DeletePresetAsync(card, FeatureType.Pomodoro, _pomodoroCards, PomodoroEmpty, "Pomodoro");
     }
 
-    private void PomodoroPause_Click(object sender, RoutedEventArgs e) => _pomodoro?.Pause();
+    private void PomodoroToggle_Click(object sender, RoutedEventArgs e)
+    {
+        switch (PlayPauseToggle.Resolve(_pomodoro?.State, canStartFromIdle: false))
+        {
+            case PlayPauseAction.Pause:
+                _pomodoro?.Pause();
+                break;
+            case PlayPauseAction.Resume:
+                _pomodoro?.Resume();
+                break;
+        }
 
-    private void PomodoroResume_Click(object sender, RoutedEventArgs e) => _pomodoro?.Resume();
+        RefreshPomodoroDisplay();
+    }
 
     private void PomodoroCancel_Click(object sender, RoutedEventArgs e)
     {
@@ -668,6 +726,11 @@ public partial class MainWindow : Window
 
     private void RefreshPomodoroDisplay()
     {
+        ApplyPlayPauseView(
+            PomodoroToggleButton,
+            PomodoroToggleGlyph,
+            PlayPauseToggle.Describe(_pomodoro?.State, canStartFromIdle: false));
+
         if (_pomodoro is null)
         {
             PomodoroPhaseDisplay.Text = "Fase: Foco";
@@ -1045,24 +1108,8 @@ public partial class MainWindow : Window
     private static bool TryParseHotkey(string text, out Key key) =>
         Enum.TryParse(text, ignoreCase: true, out key) && key != Key.None;
 
-    private bool TryToggleStopwatchPauseResume()
-    {
-        if (_stopwatch.State == SessionState.Running)
-        {
-            _stopwatch.Pause();
-            RefreshStopwatchDisplay();
-            return true;
-        }
-
-        if (_stopwatch.State == SessionState.Paused)
-        {
-            _stopwatch.Resume();
-            RefreshStopwatchDisplay();
-            return true;
-        }
-
-        return false;
-    }
+    private bool TryToggleStopwatchPauseResume() =>
+        ApplyStopwatchAction(PlayPauseToggle.Resolve(_stopwatch.State, canStartFromIdle: false));
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
     {
