@@ -418,7 +418,79 @@ Cronômetro, Contagem e Pomodoro exibem botões separados de **Pausar** e **Reto
 
 ---
 
-## 12. Ordem de entrega sugerida (marcos V2)
+## 12. Minimizar para a barra de tarefas — **V2-M11**
+
+**Status:** implementada e validada por testes automatizados.
+
+### 12.1 Problema e evidência
+
+O usuário relatou que, ao minimizar, o HaxelTimer some da barra de tarefas e exibe uma notificação. A causa está em `MainWindow_StateChanged` (`src/HaxelTimer.App/MainWindow.xaml.cs`): ao entrar em `WindowState.Minimized`, a janela executa `Hide()` e `ShowBalloonTip(...)` com a mensagem “HaxelTimer na bandeja”. Isso ocorre a cada minimização e obriga o usuário a reabrir o app pela bandeja.
+
+### 12.2 Solução e reuso
+
+- Usar o comportamento nativo do WPF/Windows. Remover o handler `MainWindow_StateChanged` e sua ligação `StateChanged` em `MainWindow.xaml`.
+- Declarar `ShowInTaskbar="True"` na janela principal para deixar explícito o padrão do WPF.
+- Manter o `NotifyIcon` existente, pois ele emite os alertas do foco ADHD e oferece os menus **Abrir** e **Sair**.
+- KISS: remover o código que interfere na minimização, sem criar uma nova abstração no Core apenas para testar comportamento nativo.
+- Atualizar `docs/SPEC.md` §10 e §10.1 e o `README.md` para refletir o novo comportamento.
+- Fora de escopo: opção configurável para minimizar na bandeja, remoção do ícone da bandeja, alteração do fechamento pelo **X** e persistência.
+
+### 12.3 Requisitos
+
+| ID | Requisito | Critério de aceite |
+|---|---|---|
+| MIN-01 | Minimizar para a barra de tarefas | A partir de uma janela normal ou maximizada, ao minimizar, a janela fica minimizada, continua visível para o Windows (`Visibility.Visible`) e permanece na barra de tarefas (`ShowInTaskbar=true`). |
+| MIN-02 | Silêncio ao minimizar | A ação de minimizar, inclusive repetida, não gera notificação. Alertas independentes, como os do foco ADHD, continuam permitidos com a janela minimizada. |
+| MIN-03 | Restauração nativa | Ao restaurar pela barra de tarefas, a janela volta ao estado anterior (normal ou maximizado). |
+| MIN-04 | Timers continuam | Com a janela minimizada, o processo, os timers, os alarmes e as rotinas continuam em execução. |
+| MIN-05 | Bandeja preservada | O ícone da bandeja continua disponível; **Abrir** e o duplo clique restauram a janela minimizada no estado anterior (normal ou maximizado), preservando o comportamento existente; os alertas ADHD continuam usando a notificação da bandeja. |
+| MIN-06 | Fechamento preservado | **X**, o fechamento pela barra de tarefas e o menu **Sair** encerram o app; ao fechar, o ícone da bandeja é descartado. |
+
+### 12.4 Fluxo
+
+```mermaid
+flowchart TD
+    A[Janela normal ou maximizada] -->|Minimizar| B[Minimizada na barra de tarefas]
+    B -->|Usuário restaura pela barra de tarefas| A
+    B -->|Abrir ou duplo clique na bandeja| A
+    B -->|Alerta ADHD| D[Notificação ADHD na bandeja]
+    D --> B
+    A -->|Fechar com X ou Sair na bandeja| E[Descarta ícone da bandeja e encerra]
+    B -->|Fechar pela barra de tarefas ou Sair na bandeja| E
+```
+
+Os timers continuam em execução em todos os estados antes do encerramento.
+
+### 12.5 Testes e rastreabilidade
+
+| Teste | Requisitos | Verificação |
+|---|---|---|
+| T-MIN-01 | MIN-01, MIN-03 | Teste da janela WPF real em thread STA: minimizar a partir de normal e de maximizado; verificar `Minimized`, `Visibility.Visible` e `ShowInTaskbar`; restaurar e verificar o estado anterior. |
+| T-MIN-02 | MIN-01, MIN-02, MIN-03 | Regressão com ciclos repetidos de minimizar e restaurar, verificando que a janela nunca fica oculta. Verificação estática de que a única notificação da bandeja é a do ADHD. |
+| T-MIN-03 | MIN-04, MIN-05, MIN-06 | Regressão: cronômetro e timer da UI continuam ativos com a janela minimizada; menu da bandeja restaura; fechar descarta o ícone. Suítes existentes, incluindo ADHD. |
+| T-MIN-04 | MIN-01 a MIN-06 | Manual no Windows: iniciar um timer, minimizar janela normal e maximizada, repetir, conferir barra de tarefas e ausência de notificação, restaurar pela barra de tarefas e pela bandeja, conferir timer e alerta ADHD, fechar pelo X e pelo menu **Sair**. |
+
+Os projetos de teste atuais são `net10.0` e não referenciam o App WPF. Criar `tests/HaxelTimer.App.Tests` (`net10.0-windows`) com referência ao App, reutilizando as versões existentes de xUnit e FluentAssertions. Os testes da janela são testes de componente WPF, pois a mudança remove código e não adiciona lógica de domínio. A inicialização da janela apenas lê as configurações do usuário; os testes não devem gravá-las.
+
+### 12.6 Riscos e logs
+
+- Risco: remover a bandeja inteira eliminaria os alertas ADHD. Mitigação: remover somente o handler de minimização.
+- Risco: testes automatizados não comprovam a aparência na barra de tarefas nem a ausência visual de notificações. Mitigação: verificação no Windows.
+- A minimização deixa de oferecer o envio para a bandeja, conforme solicitado. A janela minimizada continua aparecendo na lista de janelas do ADHD, assim como quando está aberta.
+- Logs: minimizar é uma ação comum de interface. Nenhum log novo é necessário; não há mudança de persistência, segurança ou auditoria.
+- A correção vale para a nova versão compilada; uma instalação anterior precisa ser atualizada.
+
+### 12.7 Resultado da validação
+
+- `dotnet test HaxelTimer.slnx -c Release`: 237 aprovados — 173 unitários do Core/Infrastructure, 49 regressões existentes e 15 testes da janela WPF em `tests/HaxelTimer.App.Tests`.
+- T-MIN-01: `MainWindowMinimizeTests`. T-MIN-02 e T-MIN-03: `MainWindowMinimizeRegressionTests`.
+- Os dois casos de T-MIN-01 falharam com o comportamento anterior, porque a janela ficava oculta, e passaram com a correção.
+- Build Release de `src/HaxelTimer.App`: sem avisos ou erros.
+- T-MIN-04: verificação manual completa não executada, incluindo a aparência visual da barra de tarefas, a exibição real do alerta ADHD com a janela minimizada e o encerramento do processo pelo menu **Sair**.
+
+---
+
+## 13. Ordem de entrega sugerida (marcos V2)
 
 | Marco | Entrega | Depende |
 |-------|----------|---------|
@@ -432,12 +504,13 @@ Cronômetro, Contagem e Pomodoro exibem botões separados de **Pausar** e **Reto
 | **V2-M8** | Barra lateral NavigationView + ações por ícone | V2-M1 |
 | **V2-M9** | Instalador Windows (Inno Setup + Menu Iniciar / Windows Search) | V2-M7 |
 | **V2-M10** | Botão único Play/Pause por tela | V2-M8 |
+| **V2-M11** | Minimizar para a barra de tarefas | V2-M7 |
 
 Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test` verde.
 
 ---
 
-## 13. Fora de escopo (V2 explícito)
+## 14. Fora de escopo (V2 explícito)
 
 - Conta cloud / sync entre PCs  
 - WinUI obrigatório se WPF Fluent for suficiente no M7 visual  
@@ -446,7 +519,7 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 
 ---
 
-## 14. Rastreio vivo
+## 15. Rastreio vivo
 
 | Marco | Status |
 |-------|--------|
@@ -460,3 +533,4 @@ Cada marco: critérios nesta SPEC + unitários + ≥1 regressão + `dotnet test`
 | V2-M8 Barra lateral + ícones | **Feito** — sidebar NavigationView; `AppNavigationCatalog`; ações por ícone; hamburger colapsa labels |
 | V2-M9 Instalador Inno Setup | **Feito** — `installer/HaxelTimer.iss` + `installer/build-installer.ps1`; atalho `{autoprograms}` para Pesquisar do Windows |
 | V2-M10 Botão único Play/Pause | **Feito** — `PlayPauseToggle` no Core; um botão de alternância em Cronômetro/Contagem/Pomodoro; F9 reutiliza a regra |
+| V2-M11 Minimizar para a barra de tarefas | **Feito** — minimização nativa na barra de tarefas, sem notificação; `HaxelTimer.App.Tests` |

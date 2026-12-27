@@ -187,19 +187,6 @@ public partial class MainWindow : Window
 
     private static void ShutdownApp() => System.Windows.Application.Current.Shutdown();
 
-    private void MainWindow_StateChanged(object? sender, EventArgs e)
-    {
-        if (WindowState != WindowState.Minimized)
-            return;
-
-        Hide();
-        _trayIcon?.ShowBalloonTip(
-            2500,
-            "HaxelTimer",
-            "HaxelTimer na bandeja",
-            WinForms.ToolTipIcon.Info);
-    }
-
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
         if (_trayIcon is null)

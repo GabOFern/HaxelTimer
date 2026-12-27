@@ -435,23 +435,23 @@ Abas/seções WPF finas (KISS, code-behind) que orquestram `RoutineRunner`, sess
 App ainda falta polimento de desktop: bandeja do sistema, notificação ADHD não bloqueante, presets ADHD na aba Presets e atalhos de teclado adicionais no nível da janela.
 
 **Solução**  
-KISS: `NotifyIcon` sempre presente enquanto o app roda; minimizar esconde para a bandeja; abertura via tray restaura. Notificação ADHD via tray balloon / não-modal através de `IUserNotifier` (sem `MessageBox` bloqueante). Presets `FeatureType.Adhd` com `OptionsJson` tipado. Hotkeys de janela: F8 já documentado (§9.1); F9 pausa/retoma Cronômetro.
+KISS: `NotifyIcon` sempre presente enquanto o app roda; minimizar mantém a janela na barra de tarefas; abertura via tray restaura. Notificação ADHD via tray balloon / não-modal através de `IUserNotifier` (sem `MessageBox` bloqueante). Presets `FeatureType.Adhd` com `OptionsJson` tipado. Hotkeys de janela: F8 já documentado (§9.1); F9 pausa/retoma Cronômetro.
 
 ### 10.1 System tray — **status: feito**
 
 **Comportamento (KISS)**
 
 - `NotifyIcon` (WinForms + `UseWindowsForms`) **sempre presente** enquanto o app estiver em execução; Text `HaxelTimer`; ícone `SystemIcons.Application` (ou `.ico` se houver).
-- **Minimizar** → `Hide()` + balloon `"HaxelTimer na bandeja"` (processo continua).
+- **Minimizar** → janela minimizada permanece na barra de tarefas, sem notificação (processo continua). Ver `docs/SPEC-V2.md` §12 (V2-M11).
 - **X (fechar)** → fecha o app normalmente; `Closing` dispose do `NotifyIcon`.
-- Duplo clique no ícone → Abrir (`Show` + `Activate` + `WindowState.Normal`).
+- Duplo clique no ícone → Abrir (`Show` + `Activate`), restaurando a janela minimizada ao estado anterior.
 - Menu: **Abrir**, **Sair** (`Application.Current.Shutdown`).
 
 **Critérios de aceite**
 
 - [x] **Given** app em execução **When** observa bandeja **Then** ícone `NotifyIcon` está presente.
-- [x] **Given** janela visível **When** Minimizar **Then** janela some; processo continua; balloon “na bandeja”.
-- [x] **Given** janela oculta **When** duplo clique / menu Abrir **Then** janela restaurada e ativa.
+- [x] **Given** janela visível **When** Minimizar **Then** janela fica minimizada na barra de tarefas; processo continua; sem notificação.
+- [x] **Given** janela minimizada **When** duplo clique / menu Abrir **Then** janela restaurada e ativa.
 - [x] **Given** app em execução **When** menu → Sair **Then** processo encerra; `NotifyIcon` disposed.
 - [x] **Given** janela visível **When** fecha via X **Then** app encerra (não fica só na bandeja).
 - **Assert** WinForms tray não é unitado; Core/regressões existentes permanecem verdes.

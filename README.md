@@ -26,7 +26,7 @@ A interface segue o padrão do Relógio do Windows: **barra lateral com ícones*
 Há também:
 
 - Relógio de parede (hora e data) no topo da área de conteúdo
-- Ícone na bandeja do sistema (minimizar esconde a janela; o processo continua)
+- Minimizar mantém a janela na barra de tarefas, sem notificação; ícone na bandeja para alertas e acesso rápido
 - Áudio real nas conclusões, alarmes e cues de rotina
 - Atalhos configuráveis (padrão F8 / F9)
 - Tema flat com cards translúcidos, cantos arredondados e animações leves nos editores
@@ -89,7 +89,7 @@ Há também:
 2. Veja o **grid** de presets (ou empty state com incentivo ao **+**).
 3. **+** → editor em card central → **Salvar** / **Cancelar**.
 4. **Play** no card → sessão começa; controles de execução ficam na própria aba.
-5. Minimizar → app vai para a **bandeja**; fechar pelo **X** encerra de verdade.
+5. Minimizar → app permanece na **barra de tarefas**, sem notificação; fechar pelo **X** encerra de verdade.
 
 ### Arquitetura
 
@@ -108,6 +108,7 @@ HaxelTimer.Core  →  domínio puro (IClock, sessões, matching ADHD, rotina…)
 | `src/HaxelTimer.App` | Janela principal, tema, bandeja, registro de hotkeys |
 | `tests/HaxelTimer.Core.UnitTests` | Unitários do domínio |
 | `tests/HaxelTimer.RegressionTests` | Cenários nomeados `Feature_Scenario_ExpectedOutcome` |
+| `tests/HaxelTimer.App.Tests` | Testes da janela WPF: minimizar, restaurar, bandeja e fechamento |
 
 Tempo de parede e durações passam por **`IClock`**, o que permite testes determinísticos (sem `DateTime.Now` direto no Core).
 
@@ -153,7 +154,7 @@ Ou abra `src/HaxelTimer.App/HaxelTimer.App.csproj` no Visual Studio / Rider / VS
 dotnet test
 ```
 
-Isso cobre unitários e regressões. O fluxo de desenvolvimento exige atualizar `docs/SPEC.md` / `docs/SPEC-V2.md` com critérios testáveis antes de implementar features novas.
+Isso cobre unitários, regressões e testes da janela WPF, que abrem e fecham janelas durante a execução no Windows. O fluxo de desenvolvimento exige atualizar `docs/SPEC.md` / `docs/SPEC-V2.md` com critérios testáveis antes de implementar features novas.
 
 ### Gerar instalador (Inno Setup)
 
